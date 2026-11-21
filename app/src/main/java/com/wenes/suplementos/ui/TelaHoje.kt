@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -55,7 +57,7 @@ import java.util.Locale
 private val PT = Locale.forLanguageTag("pt-BR")
 
 @Composable
-fun TelaHoje(vm: AppViewModel, lista: LazyListState, barra: TopAppBarState, onAjustes: () -> Unit) {
+fun TelaHoje(vm: AppViewModel, lista: LazyStaggeredGridState, barra: TopAppBarState, onAjustes: () -> Unit) {
     val doses by vm.hoje.collectAsStateWithLifecycle()
     val agora by vm.agora.collectAsStateWithLifecycle()
     val total = doses.sumOf { it.itens.size }
@@ -75,13 +77,14 @@ fun TelaHoje(vm: AppViewModel, lista: LazyListState, barra: TopAppBarState, onAj
             Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)) {
                 Cabecalho(agora, doses, feitos, total)
             }
-            LazyColumn(
-                state = lista,
+            // No celular é uma coluna; em tela larga, os cartões de dose ficam menores, em colunas.
+            GradeAdaptativa(
+                estado = lista,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                espaco = 14.dp,
             ) {
                 if (doses.isEmpty()) {
-                    item { Vazio("Nada para hoje", "Crie um horário na aba Agenda.") }
+                    item(span = StaggeredGridItemSpan.FullLine) { Vazio("Nada para hoje", "Crie um horário na aba Agenda.") }
                 }
                 items(doses, key = { it.horario.id }) { dose ->
                     CartaoDose(dose, agora, vm)

@@ -2,7 +2,7 @@ package com.wenes.suplementos.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberTopAppBarState
@@ -74,7 +74,7 @@ fun AppSuplementos() {
 private fun Principal(vm: AppViewModel, nav: NavHostController) {
     val pager = rememberPagerState { Abas.size }
     val escopo = rememberCoroutineScope()
-    val listaHoje = rememberLazyListState()
+    val listaHoje = rememberLazyStaggeredGridState()
     val barraHoje = rememberTopAppBarState()
 
     // Volta a Hoje ao estado inicial: lista no topo e barra expandida.

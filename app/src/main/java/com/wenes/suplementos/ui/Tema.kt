@@ -188,7 +188,8 @@ private val CinzaEscuro = BaseEscura.com(Destaque(
     Color(0xFFBDC1C6), Color(0xFF2D3033), Color(0xFF4A4E52), Color(0xFFE8EAED), Color(0xFF3C4043),
 ))
 
-private fun esquemaDe(cor: CorDestaque, escuro: Boolean) = when (cor) {
+/** Esquema de cores do app para a cor de destaque escolhida (também usado pelo widget). */
+fun esquemaDe(cor: CorDestaque, escuro: Boolean): ColorScheme = when (cor) {
     CorDestaque.AZUL -> if (escuro) AzulEscuro else AzulClaro
     CorDestaque.TURQUESA -> if (escuro) TurquesaEscuro else TurquesaClaro
     CorDestaque.LARANJA -> if (escuro) LaranjaEscuro else LaranjaClaro

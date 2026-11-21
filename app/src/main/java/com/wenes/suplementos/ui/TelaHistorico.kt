@@ -1,6 +1,14 @@
 package com.wenes.suplementos.ui
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.wenes.suplementos.agenda.Config
+import com.wenes.suplementos.pdf.RelatorioPdf
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -62,6 +70,25 @@ fun TelaHistorico(vm: AppViewModel) {
     val cs = MaterialTheme.colorScheme
     var aberto by remember { mutableStateOf<DiaHistorico?>(null) }
 
+    // Exportar: gera o PDF e abre a lista de apps do Android (leitor de PDF, Drive, WhatsApp...), como no Ciclo Treino.
+    val ctx = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    val exportar: () -> Unit = {
+        escopo.launch {
+            val uri = runCatching { RelatorioPdf.gerar(ctx, vm.montarRelatorio(Config.nome(ctx))) }.getOrNull()
+            if (uri == null) {
+                Toast.makeText(ctx, "Não foi possível gerar o relatório", Toast.LENGTH_SHORT).show()
+            } else {
+                val envio = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                ctx.startActivity(Intent.createChooser(envio, null))
+            }
+        }
+    }
+
     // Sequência: dias seguidos com 100%. Hoje só conta se já estiver completo.
     val comDoses = dias.filter { it.esperado > 0 }
     var sequencia = 0
@@ -77,9 +104,12 @@ fun TelaHistorico(vm: AppViewModel) {
         return if (e == 0) 0 else (100 * u.sumOf { it.tomado } / e)
     }
 
-    AbaScaffold("Histórico") { p ->
+    AbaScaffold("Histórico", acoes = { TextButton(onClick = exportar) { Text("Exportar") } }) { p ->
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = p.calculateTopPadding() + 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(
+            start = margemCentral(), end = margemCentral(),
+            top = p.calculateTopPadding() + 8.dp, bottom = 24.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { Subtitulo("Últimos $DIAS_HISTORICO dias") }

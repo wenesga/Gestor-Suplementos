@@ -6,6 +6,7 @@ import android.content.Intent
 import com.wenes.suplementos.App
 import com.wenes.suplementos.dados.ocorreEm
 import com.wenes.suplementos.dados.tomaEm
+import com.wenes.suplementos.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,6 +35,7 @@ class AlarmeReceiver : BroadcastReceiver() {
                 val dao = (c.applicationContext as App).banco.dao()
                 val h = dao.horario(id) ?: return@launch
                 if (!soneca) Alarmes.agendar(c, h)
+                Widgets.atualizar(c)
                 val hoje = LocalDate.now()
                 if (!h.ativo || (!soneca && !h.ocorreEm(hoje))) return@launch
                 val tomados = dao.tomadosDe(hoje.toEpochDay(), id).toSet()
@@ -77,6 +79,7 @@ class AcaoReceiver : BroadcastReceiver() {
                 }
                 Notificacoes.ADIAR -> Alarmes.adiar(c, id, Config.soneca(c))
             }
+            Widgets.atualizar(c)
         }
     }
 }
@@ -84,6 +87,9 @@ class AcaoReceiver : BroadcastReceiver() {
 /** Reagenda tudo depois de reiniciar, atualizar o app ou mudar hora/fuso. */
 class InicioReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
-        emSegundoPlano { Alarmes.reagendarTudo(c) }
+        emSegundoPlano {
+            Alarmes.reagendarTudo(c)
+            Widgets.atualizar(c)
+        }
     }
 }

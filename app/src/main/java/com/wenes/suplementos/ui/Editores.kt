@@ -89,7 +89,8 @@ private fun Moldura(
         },
     ) { p ->
         Column(
-            Modifier.fillMaxSize().padding(p).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().padding(p).verticalScroll(rememberScrollState())
+                .padding(horizontal = margemCentral(minimo = 20.dp), vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             conteudo()
@@ -405,7 +406,8 @@ fun EditorHorario(vm: AppViewModel, id: Long, voltar: () -> Unit) {
             onDismissRequest = { relogio = false },
             confirmButton = { TextButton(onClick = { hora = estado.hour; minuto = estado.minute; relogio = false }) { Text("OK") } },
             dismissButton = { TextButton(onClick = { relogio = false }) { Text("Cancelar") } },
-            text = { TimePicker(estado) },
+            // Rolável: em tela deitada o seletor é mais alto que a janela, e o botão OK não pode sumir.
+            text = { Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(estado) } },
         )
     }
     if (confirmarSaida) ConfirmarSaida(ficar = { confirmarSaida = false }, sair = voltar)

@@ -15,10 +15,19 @@ import com.wenes.suplementos.agenda.Notificacoes
 import com.wenes.suplementos.ui.AppSuplementos
 import com.wenes.suplementos.ui.Aparencia
 import com.wenes.suplementos.ui.TemaSuplementos
+import com.wenes.suplementos.widget.Widgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    /** Ao sair do app (ir para a tela inicial), os widgets passam a mostrar o estado mais recente. */
+    override fun onStop() {
+        super.onStop()
+        val app = applicationContext
+        // Escopo próprio: a Activity pode ser destruída logo depois do onStop.
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { runCatching { Widgets.atualizar(app) } }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

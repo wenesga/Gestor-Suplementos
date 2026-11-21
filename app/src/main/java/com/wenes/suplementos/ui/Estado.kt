@@ -8,9 +8,17 @@ import com.wenes.suplementos.agenda.Alarmes
 import com.wenes.suplementos.agenda.Notificacoes
 import com.wenes.suplementos.dados.Horario
 import com.wenes.suplementos.dados.Suplemento
+import com.wenes.suplementos.dados.diasDeEstoque
+import com.wenes.suplementos.dados.doseTexto
 import com.wenes.suplementos.dados.hhmm
+import com.wenes.suplementos.dados.mostrarDose
 import com.wenes.suplementos.dados.ocorreEm
+import com.wenes.suplementos.dados.qtdTexto
+import com.wenes.suplementos.pdf.DadosRelatorio
+import com.wenes.suplementos.pdf.DoseNaoTomada
+import com.wenes.suplementos.pdf.LinhaSuplemento
 import com.wenes.suplementos.dados.tomaEm
+import com.wenes.suplementos.widget.Widgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -107,6 +115,73 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }.stateIn(viewModelScope, espera, emptyList())
 
+    /** Monta os dados do relatório dos últimos 30 dias a partir do que já está carregado. */
+    fun montarRelatorio(nome: String): DadosRelatorio {
+        val hoje = LocalDate.now()
+        val dias = historico.value.takeLast(30)
+        val horariosPorSuplemento = agenda.value
+        // Hoje só entra nas contas se já estiver completo; dose de hoje ainda pendente não é "não tomada".
+        val contaveis = dias.filter { it.esperado > 0 && (it.data < hoje || it.tomado >= it.esperado) }
+
+        val contagem = LinkedHashMap<Long, Triple<Suplemento, IntArray, Unit>>()
+        contaveis.forEach { dia ->
+            dia.itens.forEach { item ->
+                val e = contagem.getOrPut(item.suplemento.id) { Triple(item.suplemento, IntArray(2), Unit) }
+                e.second[1]++
+                if (item.tomado) e.second[0]++
+            }
+        }
+        val linhas = contagem.values.map { (s, n, _) ->
+            val estoque = s.estoque?.let { e ->
+                val horarios = horariosPorSuplemento.filter { hc -> hc.itens.any { it.id == s.id } }.map { it.horario }
+                val duracao = s.diasDeEstoque(horarios)
+                s.qtdTexto(e) + (duracao?.let { " · $it dias" } ?: "")
+            }
+            LinhaSuplemento(s.nome, s.cor, if (s.mostrarDose()) s.doseTexto() else "", n[0], n[1], estoque)
+        }
+
+        var maior = 0
+        var atual = 0
+        dias.filter { it.esperado > 0 }.forEach { dia ->
+            if (dia.tomado >= dia.esperado) {
+                atual++
+                maior = maxOf(maior, atual)
+            } else if (dia.data < hoje) {
+                atual = 0
+            }
+        }
+
+        val naoTomadas = contaveis.filter { it.data < hoje }.flatMap { dia ->
+            dia.itens.filter { !it.tomado }.groupBy { it.hora }.map { (hora, itens) ->
+                DoseNaoTomada(dia.data, hora, itens.joinToString(", ") { it.suplemento.nome }, itens.size)
+            }
+        }
+
+        return DadosRelatorio(
+            nome = nome,
+            inicio = dias.firstOrNull()?.data ?: hoje,
+            fim = hoje,
+            tomadas = contaveis.sumOf { it.tomado },
+            previstas = contaveis.sumOf { it.esperado },
+            maiorSequencia = maior,
+            suplementos = linhas,
+            dias = dias,
+            naoTomadas = naoTomadas,
+        )
+    }
+
+    init {
+        // Qualquer mudança nas doses de hoje (marcar, desmarcar, editar horários) atualiza os widgets.
+        viewModelScope.launch(Dispatchers.IO) {
+            hoje.collect { runCatching { Widgets.atualizar(ctx) } }
+        }
+    }
+
+    /** Atualiza os widgets sem derrubar quem chamou, caso o launcher esteja ocupado. */
+    private suspend fun atualizarWidgets() {
+        runCatching { Widgets.atualizar(ctx) }
+    }
+
     fun alternar(h: Horario, s: Suplemento, tomado: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             val d = LocalDate.now().toEpochDay()
@@ -114,6 +189,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (dao.tomadosDe(d, h.id).containsAll(dao.suplementosDoHorario(h.id).filter { it.tomaEm(LocalDate.now()) }.map { it.id })) {
                 Notificacoes.cancelar(ctx, h.id)
             }
+            atualizarWidgets()
         }
     }
 
@@ -122,6 +198,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val d = LocalDate.now().toEpochDay()
             dose.itens.filter { !it.tomado }.forEach { dao.marcar(d, dose.horario.id, it.suplemento.id) }
             Notificacoes.cancelar(ctx, dose.horario.id)
+            atualizarWidgets()
         }
     }
 

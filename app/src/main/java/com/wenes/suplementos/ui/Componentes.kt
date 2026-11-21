@@ -8,6 +8,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -145,6 +150,37 @@ fun AbaScaffold(
         floatingActionButton = fab,
         content = conteudo,
     )
+}
+
+/**
+ * Lista de cartões que se adapta à largura: uma coluna no celular e mais colunas no tablet, cada cartão com
+ * pelo menos 280 dp. Itens que devem ocupar a linha toda usam span = StaggeredGridItemSpan.FullLine.
+ */
+@Composable
+fun GradeAdaptativa(
+    estado: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
+    contentPadding: PaddingValues,
+    espaco: Dp,
+    conteudo: LazyStaggeredGridScope.() -> Unit,
+) {
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Adaptive(280.dp),
+        state = estado,
+        contentPadding = contentPadding,
+        verticalItemSpacing = espaco,
+        horizontalArrangement = Arrangement.spacedBy(espaco),
+        content = conteudo,
+    )
+}
+
+/**
+ * Margem lateral que mantém o conteúdo com no máximo [maximo] de largura, centralizado, em tela larga.
+ * No celular é a própria margem mínima.
+ */
+@Composable
+fun margemCentral(minimo: Dp = 16.dp, maximo: Dp = 640.dp): Dp {
+    val largura = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    return maxOf(minimo, (largura - maximo) / 2)
 }
 
 /** Texto pequeno logo abaixo da barra, no lugar do antigo subtítulo. */

@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Suplementos</string>
+    <string name="widget_pequeno_nome">Próxima dose</string>
+    <string name="widget_pequeno_descricao">A próxima dose pendente de hoje.</string>
+    <string name="widget_medio_nome">Doses de hoje</string>
+    <string name="widget_medio_descricao">As doses pendentes de hoje, com botão para marcar como tomada.</string>
 </resources>

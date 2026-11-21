@@ -8,7 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.Icon
+import android.widget.RemoteViews
 import android.os.Build
 import com.wenes.suplementos.MainActivity
 import com.wenes.suplementos.R
@@ -55,17 +55,28 @@ object Notificacoes {
         val detalhe = itens.joinToString("\n") {
             "• " + it.nome + if (it.mostrarDose()) " (${it.doseTexto()})" else ""
         }
+        val titulo = "Hora de tomar · ${h.hhmm()}"
+        // Botões de verdade (e não ações de texto): Adiar de um lado e Tomei do outro.
+        fun vistas(layout: Int, titulo: String, texto: String) = RemoteViews(c.packageName, layout).apply {
+            setTextViewText(R.id.notif_titulo, titulo)
+            setTextViewText(R.id.notif_texto, texto)
+            setOnClickPendingIntent(R.id.notif_tomei, acao(c, TOMEI, h, 1))
+            setOnClickPendingIntent(R.id.notif_adiar, acao(c, ADIAR, h, 2))
+        }
         val n = Notification.Builder(c, CANAL)
             .setSmallIcon(R.drawable.ic_notificacao)
             .setColor(0xFF0B8F6A.toInt())
-            .setContentTitle("Hora de tomar · ${h.hhmm()}")
+            .setContentTitle(titulo)
             .setContentText(resumo)
-            .setStyle(Notification.BigTextStyle().bigText(detalhe))
+            .setStyle(Notification.DecoratedCustomViewStyle())
+            .setCustomContentView(vistas(R.layout.notif_lembrete, titulo, resumo))
+            .setCustomBigContentView(vistas(R.layout.notif_lembrete_grande, titulo, detalhe))
             .setCategory(Notification.CATEGORY_REMINDER)
+            // A hora pequena ao lado do título, como nos outros apps.
+            .setShowWhen(true)
+            .setWhen(System.currentTimeMillis())
             .setContentIntent(abrir)
             .setAutoCancel(true)
-            .addAction(Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_notificacao), "Tomei", acao(c, TOMEI, h, 1)).build())
-            .addAction(Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_notificacao), "Adiar", acao(c, ADIAR, h, 2)).build())
             .build()
         c.getSystemService(NotificationManager::class.java).notify(h.id.toInt(), n)
     }

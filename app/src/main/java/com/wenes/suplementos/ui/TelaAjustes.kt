@@ -8,6 +8,9 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,9 +55,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.widget.Toast
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import com.wenes.suplementos.backup.Backup
+import kotlinx.coroutines.launch
 import com.wenes.suplementos.agenda.Alarmes
 import com.wenes.suplementos.agenda.Config
 import com.wenes.suplementos.agenda.Notificacoes
+import com.wenes.suplementos.agenda.Voz
 import com.wenes.suplementos.dados.Horario
 import com.wenes.suplementos.dados.Suplemento
 
@@ -64,6 +74,7 @@ fun TelaAjustes(voltar: () -> Unit) {
     val c = LocalContext.current
     val cs = MaterialTheme.colorScheme
     var voz by remember { mutableStateOf(Config.voz(c)) }
+    var nome by remember { mutableStateOf(Config.nome(c)) }
     var soneca by remember { mutableIntStateOf(Config.soneca(c)) }
     var notifOk by remember { mutableStateOf(Notificacoes.permitido(c)) }
     var exatoOk by remember { mutableStateOf(Alarmes.podeExato(c)) }
@@ -82,6 +93,38 @@ fun TelaAjustes(voltar: () -> Unit) {
     }
     val pedirNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifOk = it }
 
+    // Backup: dois arquivos, "Suplementos" (sem histórico) e "Completo" (com histórico).
+    val escopo = rememberCoroutineScope()
+    var pendente by remember { mutableStateOf<Pair<Boolean, Uri>?>(null) }   // (é o backup Completo?, arquivo escolhido)
+    fun aviso(ok: Boolean, sucesso: String) =
+        Toast.makeText(c, if (ok) sucesso else "Não foi possível concluir", Toast.LENGTH_SHORT).show()
+    // Os quatro seletores abrem na pasta do último backup (ex.: Google Drive › Android Suplemento).
+    val pasta = { Config.pastaBackup(c) }
+    val criarSuplementos = rememberLauncherForActivityResult(SalvarBackup(pasta)) { uri ->
+        if (uri != null) { Backup.lembrarPasta(c, uri); escopo.launch { aviso(Backup.exportarSuplementos(c, uri), "Backup salvo") } }
+    }
+    val criarCompleto = rememberLauncherForActivityResult(SalvarBackup(pasta)) { uri ->
+        if (uri != null) { Backup.lembrarPasta(c, uri); escopo.launch { aviso(Backup.exportarCompleto(c, uri), "Backup salvo") } }
+    }
+    val abrirSuplementos = rememberLauncherForActivityResult(AbrirBackup(pasta)) { uri ->
+        if (uri != null) {
+            Backup.lembrarPasta(c, uri)
+            escopo.launch {
+                if (Backup.arquivoValido(c, uri, completo = false)) pendente = false to uri
+                else Toast.makeText(c, "Arquivo inválido", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    val abrirCompleto = rememberLauncherForActivityResult(AbrirBackup(pasta)) { uri ->
+        if (uri != null) {
+            Backup.lembrarPasta(c, uri)
+            escopo.launch {
+                if (Backup.arquivoValido(c, uri, completo = true)) pendente = true to uri
+                else Toast.makeText(c, "Arquivo inválido", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     Scaffold(
         containerColor = cs.background,
         topBar = {
@@ -94,7 +137,8 @@ fun TelaAjustes(voltar: () -> Unit) {
         },
     ) { p ->
         Column(
-            Modifier.fillMaxSize().padding(p).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().padding(p).verticalScroll(rememberScrollState())
+                .padding(horizontal = margemCentral(minimo = 16.dp), vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Secao("Aparência")
@@ -145,6 +189,36 @@ fun TelaAjustes(voltar: () -> Unit) {
                 }
             }
 
+            Secao("Relatório")
+            Grupo {
+                Bloco("Nome", detalhe = "Aparece no PDF") {
+                    OutlinedTextField(
+                        nome, { nome = it; Config.definirNome(c, it) },
+                        singleLine = true,
+                        placeholder = { Text("Seu nome") },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            Secao("Backup")
+            Grupo {
+                Bloco("Suplementos", detalhe = "Sem o histórico") {
+                    BotoesBackup(
+                        exportar = { criarSuplementos.launch(Backup.nomeSugerido(c, completo = false)) },
+                        importar = { abrirSuplementos.launch(arrayOf("*/*")) },
+                    )
+                }
+                HorizontalDivider(color = cs.outlineVariant)
+                Bloco("Completo", detalhe = "Com o histórico") {
+                    BotoesBackup(
+                        exportar = { criarCompleto.launch(Backup.nomeSugerido(c, completo = true)) },
+                        importar = { abrirCompleto.launch(arrayOf("*/*")) },
+                    )
+                }
+            }
+
             Secao("Permissões")
             Grupo {
                 Linha(
@@ -167,6 +241,30 @@ fun TelaAjustes(voltar: () -> Unit) {
                 }
             }
 
+            pendente?.let { (tudo, uri) ->
+                AlertDialog(
+                    onDismissRequest = { pendente = null },
+                    title = { Text("Substituir?") },
+                    text = {
+                        Text(
+                            if (tudo) "Os suplementos, os horários e o histórico atuais serão trocados pelos do arquivo."
+                            else "Os suplementos e horários atuais serão trocados pelos do arquivo, e o histórico atual será apagado.",
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            pendente = null
+                            escopo.launch {
+                                val ok = if (tudo) Backup.importarCompleto(c, uri) else Backup.importarSuplementos(c, uri)
+                                if (ok) { voz = Config.voz(c); soneca = Config.soneca(c); nome = Config.nome(c) }
+                                Toast.makeText(c, if (ok) "Backup restaurado" else "Arquivo inválido", Toast.LENGTH_SHORT).show()
+                            }
+                        }) { Text("Substituir", color = cs.error) }
+                    },
+                    dismissButton = { TextButton(onClick = { pendente = null }) { Text("Cancelar") } },
+                )
+            }
+
             FilledTonalButton(
                 onClick = {
                     val agora = java.time.LocalTime.now()
@@ -175,10 +273,20 @@ fun TelaAjustes(voltar: () -> Unit) {
                         Horario(id = 9999, hora = agora.hour, minuto = agora.minute),
                         listOf(Suplemento(nome = "Teste de lembrete", cor = 0)),
                     )
+                    if (voz) Voz.falar(c, "Hora de tomar: teste de lembrete.") {}
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
             ) { Text("Testar") }
         }
+    }
+}
+
+/** Backup e Restaurar lado a lado, de largura igual. */
+@Composable
+private fun BotoesBackup(exportar: () -> Unit, importar: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FilledTonalButton(onClick = exportar, modifier = Modifier.weight(1f)) { Text("Backup") }
+        OutlinedButton(onClick = importar, modifier = Modifier.weight(1f)) { Text("Restaurar") }
     }
 }
 

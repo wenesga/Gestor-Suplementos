@@ -21,8 +21,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Suplementos">
 
+        <!-- configChanges: ao girar a tela ou mudar o tamanho da janela, a Activity não é recriada;
+             o Compose se ajusta no lugar, sem perder diálogos, seleções nem botões (como no Ciclo Treino). -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -30,6 +33,40 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Entrega o PDF do relatório (gerado no cache) para o app escolhido na lista. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.arquivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/caminhos_arquivos" />
+        </provider>
+
+        <receiver
+            android:name=".widget.WidgetPequenoReceiver"
+            android:exported="true"
+            android:label="@string/widget_pequeno_nome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pequeno" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetMedioReceiver"
+            android:exported="true"
+            android:label="@string/widget_medio_nome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_medio" />
+        </receiver>
 
         <receiver android:name=".agenda.AlarmeReceiver" android:exported="false" />
         <receiver android:name=".agenda.AcaoReceiver" android:exported="false" />

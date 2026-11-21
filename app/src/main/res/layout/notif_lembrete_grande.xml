@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notificação expandida: lista das doses e, embaixo, um botão em cada ponta. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:id="@+id/notif_titulo"
+        style="@style/TextAppearance.Compat.Notification.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/notif_texto"
+        style="@style/TextAppearance.Compat.Notification"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="6" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/notif_adiar"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/bt_notif_contorno"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingLeft="22dp"
+            android:paddingRight="22dp"
+            android:text="Adiar"
+            android:textAllCaps="false"
+            android:textColor="#FF2FBF93"
+            android:textSize="14sp" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/notif_tomei"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/bt_notif_cheio"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingLeft="22dp"
+            android:paddingRight="22dp"
+            android:text="Tomei"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

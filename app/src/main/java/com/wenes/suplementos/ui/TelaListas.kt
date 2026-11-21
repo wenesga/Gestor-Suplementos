@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wenes.suplementos.dados.descricao
 import com.wenes.suplementos.dados.diasDeEstoque
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import com.wenes.suplementos.dados.doseTexto
 import com.wenes.suplementos.dados.mostrarDose
 import com.wenes.suplementos.dados.qtdTexto
@@ -45,12 +47,12 @@ fun TelaAgenda(vm: AppViewModel, abrir: (Long) -> Unit) {
     val agenda by vm.agenda.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
     AbaScaffold("Agenda", fab = { BotaoNovo { abrir(0) } }) { p ->
-        LazyColumn(
+        GradeAdaptativa(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = p.calculateTopPadding() + 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espaco = 12.dp,
         ) {
-            item { Subtitulo("Horários dos lembretes") }
-            if (agenda.isEmpty()) item { Vazio("Sem horários", "Toque em Novo para criar o primeiro.") }
+            item(span = StaggeredGridItemSpan.FullLine) { Subtitulo("Horários dos lembretes") }
+            if (agenda.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Vazio("Sem horários", "Toque em Novo para criar o primeiro.") }
             items(agenda, key = { it.horario.id }) { hc ->
                 val h = hc.horario
                 Card(
@@ -97,12 +99,12 @@ fun TelaSuplementos(vm: AppViewModel, abrir: (Long) -> Unit) {
     val agenda by vm.agenda.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
     AbaScaffold("Suplementos", fab = { BotaoNovo { abrir(0) } }) { p ->
-        LazyColumn(
+        GradeAdaptativa(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = p.calculateTopPadding() + 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espaco = 12.dp,
         ) {
-            item { Subtitulo("${lista.count { it.ativo }} em uso") }
-            if (lista.isEmpty()) item { Vazio("Lista vazia", "Toque em Novo para cadastrar.") }
+            item(span = StaggeredGridItemSpan.FullLine) { Subtitulo("${lista.count { it.ativo }} em uso") }
+            if (lista.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Vazio("Lista vazia", "Toque em Novo para cadastrar.") }
             items(lista, key = { it.id }) { s ->
                 val dosHorarios = agenda.filter { hc -> hc.itens.any { it.id == s.id } }.map { it.horario }
                 val horas = dosHorarios.map { it.hhmm() }

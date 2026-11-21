@@ -138,6 +138,26 @@ abstract class SuplementoDao {
     @Query("UPDATE suplemento SET estoque = estoque + doseQtd WHERE id = :id AND estoque IS NOT NULL")
     abstract suspend fun devolver(id: Long)
 
+    // ---- Backup: leitura de tudo e troca completa dos dados ----
+    @Query("SELECT * FROM suplemento ORDER BY id")
+    abstract suspend fun listaSuplementos(): List<Suplemento>
+
+    @Query("SELECT * FROM horario_suplemento")
+    abstract suspend fun listaVinculos(): List<HorarioSuplemento>
+
+    @Query("SELECT * FROM registro ORDER BY id")
+    abstract suspend fun listaRegistros(): List<Registro>
+
+    @Query("DELETE FROM registro") abstract suspend fun apagarTodosRegistros()
+
+    @Query("DELETE FROM horario_suplemento") abstract suspend fun apagarTodosVinculos()
+    @Query("DELETE FROM horario") abstract suspend fun apagarTodosHorarios()
+    @Query("DELETE FROM suplemento") abstract suspend fun apagarTodosSuplementos()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun inserirSuplementos(l: List<Suplemento>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun inserirHorarios(l: List<Horario>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun inserirRegistros(l: List<Registro>)
+
     @Transaction
     open suspend fun salvarVinculos(horarioId: Long, ids: List<Long>) {
         apagarVinculos(horarioId)
