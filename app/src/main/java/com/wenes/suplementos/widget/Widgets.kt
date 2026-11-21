@@ -3,6 +3,13 @@ package com.wenes.suplementos.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.glance.currentState
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -27,7 +34,6 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
@@ -61,9 +67,29 @@ import java.time.LocalDate
 
 object Widgets {
     suspend fun atualizar(c: Context) {
-        WidgetPequeno().updateAll(c)
-        WidgetMedio().updateAll(c)
+        atualizarTipo(c, WidgetPequeno())
+        atualizarTipo(c, WidgetMedio())
     }
+
+    /**
+     * Com o widget já exibido, o Glance reaproveita a composição e não chama provideGlance de novo,
+     * então dados lidos fora dela ficam velhos. Mudar o estado do widget força a releitura do banco.
+     */
+    private suspend fun atualizarTipo(c: Context, w: GlanceAppWidget) {
+        GlanceAppWidgetManager(c).getGlanceIds(w.javaClass).forEach { id ->
+            updateAppWidgetState(c, id) { it[ChaveVersao] = System.nanoTime() }
+            w.update(c, id)
+        }
+    }
+}
+
+private val ChaveVersao = longPreferencesKey("versao")
+
+@Composable
+private fun dadosAtuais(c: Context, inicial: DadosWidget): DadosWidget {
+    val versao = currentState<Preferences>()[ChaveVersao]
+    val d by produceState(inicial, versao) { value = carregarDadosWidget(c) }
+    return d
 }
 
 class WidgetPequenoReceiver : GlanceAppWidgetReceiver() {
@@ -110,7 +136,7 @@ class WidgetPequeno : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         Aparencia.carregar(context)
         val dados = carregarDadosWidget(context)
-        provideContent { TemaWidget { ConteudoPequeno(dados) } }
+        provideContent { TemaWidget { if (ehTablet()) ConteudoMini(dadosAtuais(context, dados)) else ConteudoPequeno(dadosAtuais(context, dados)) } }
     }
 }
 
@@ -120,7 +146,7 @@ class WidgetMedio : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         Aparencia.carregar(context)
         val dados = carregarDadosWidget(context)
-        provideContent { TemaWidget { ConteudoMedio(dados) } }
+        provideContent { TemaWidget { if (ehTablet()) ConteudoCompacto(dadosAtuais(context, dados)) else ConteudoMedio(dadosAtuais(context, dados)) } }
     }
 }
 
@@ -230,6 +256,104 @@ private fun ConteudoMedio(d: DadosWidget) {
                 }
                 Spacer(GlanceModifier.height(4.dp))
             }
+        }
+    }
+}
+
+/** No tablet os widgets são menores (1×1 e 2×2, em xml-sw600dp) e usam desenhos próprios. */
+@Composable
+private fun ehTablet() = LocalContext.current.resources.configuration.smallestScreenWidthDp >= 600
+
+/** Tablet 1×1: só a hora da próxima dose e quantas faltam. */
+@Composable
+private fun ConteudoMini(d: DadosWidget) {
+    val cores = GlanceTheme.colors
+    val primeira = d.linhas.firstOrNull()
+    Column(
+        GlanceModifier.fillMaxSize().appWidgetBackground().background(cores.surface).cornerRadius(18.dp)
+            .padding(6.dp).clickable(abrirApp()),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (primeira != null) {
+            Text(
+                primeira.hora,
+                style = TextStyle(
+                    color = if (primeira.atrasada) cores.error else cores.onSurface,
+                    fontSize = 30.sp, fontWeight = FontWeight.Medium,
+                ),
+            )
+            Text(if (d.pendentes == 1) "falta" else "faltam", style = TextStyle(color = cores.onSurfaceVariant, fontSize = 12.sp))
+            Text(
+                if (d.pendentes == 1) "1 dose" else "${d.pendentes} doses",
+                style = TextStyle(color = cores.onSurfaceVariant, fontSize = 14.sp),
+            )
+        } else {
+            Text("Em dia", style = TextStyle(color = cores.primary, fontSize = 22.sp, fontWeight = FontWeight.Medium))
+            Text("${d.feitas} de ${d.total}", style = TextStyle(color = cores.onSurfaceVariant, fontSize = 14.sp))
+        }
+    }
+}
+
+/** Tablet 2×2: as pendentes com o botão de marcar, em linhas de duas camadas (hora e nomes). */
+@Composable
+private fun ConteudoCompacto(d: DadosWidget) {
+    val tam = LocalSize.current
+    val cores = GlanceTheme.colors
+    val disponivel = tam.height - 52.dp
+    val linhasMax = minOf(maxOf(d.linhas.size, 1), (disponivel / 48.dp).toInt()).coerceAtLeast(1)
+    Column(
+        GlanceModifier.fillMaxSize().appWidgetBackground().background(cores.surface).cornerRadius(24.dp)
+            .padding(12.dp).clickable(abrirApp()),
+    ) {
+        Row(GlanceModifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Suplementos", maxLines = 1, modifier = GlanceModifier.defaultWeight(),
+                style = TextStyle(color = cores.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+            )
+            Text("${d.feitas}/${d.total}", style = TextStyle(color = cores.onSurfaceVariant, fontSize = 14.sp))
+        }
+        Spacer(GlanceModifier.height(4.dp))
+        if (d.linhas.isEmpty()) {
+            Spacer(GlanceModifier.defaultWeight())
+            Text("Tudo em dia", style = TextStyle(color = cores.primary, fontSize = 16.sp, fontWeight = FontWeight.Medium))
+            Text(
+                d.proxima ?: "Sem doses hoje", maxLines = 2,
+                style = TextStyle(color = cores.onSurfaceVariant, fontSize = 12.sp),
+            )
+            Spacer(GlanceModifier.defaultWeight())
+        } else {
+            d.linhas.take(linhasMax).forEach { l ->
+                Row(
+                    GlanceModifier.fillMaxWidth().defaultWeight().background(cores.secondaryContainer)
+                        .cornerRadius(14.dp).padding(start = 10.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(GlanceModifier.defaultWeight()) {
+                        Text(
+                            l.hora,
+                            style = TextStyle(
+                                color = if (l.atrasada) cores.error else cores.onSecondaryContainer,
+                                fontSize = 20.sp, fontWeight = FontWeight.Medium,
+                            ),
+                        )
+                        Text(
+                            l.nomes, maxLines = 1,
+                            style = TextStyle(color = cores.onSecondaryContainer, fontSize = 15.sp),
+                        )
+                    }
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_widget_marcar),
+                        contentDescription = "Marcar como tomada",
+                        colorFilter = ColorFilter.tint(cores.onSecondaryContainer),
+                        modifier = GlanceModifier.size(36.dp)
+                            .clickable(actionRunCallback<MarcarDoseCallback>(actionParametersOf(ChaveHorario to l.horarioId))),
+                    )
+                }
+                Spacer(GlanceModifier.height(4.dp))
+            }
+            // Poucas pendentes: reserva o lugar das linhas que faltam, para cada uma ter altura de 1/3.
+            repeat(3 - minOf(d.linhas.size, linhasMax)) { Spacer(GlanceModifier.defaultWeight()) }
         }
     }
 }
