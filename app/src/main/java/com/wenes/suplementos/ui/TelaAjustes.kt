@@ -1,0 +1,235 @@
+package com.wenes.suplementos.ui
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.wenes.suplementos.agenda.Alarmes
+import com.wenes.suplementos.agenda.Config
+import com.wenes.suplementos.agenda.Notificacoes
+import com.wenes.suplementos.dados.Horario
+import com.wenes.suplementos.dados.Suplemento
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TelaAjustes(voltar: () -> Unit) {
+    val c = LocalContext.current
+    val cs = MaterialTheme.colorScheme
+    var voz by remember { mutableStateOf(Config.voz(c)) }
+    var soneca by remember { mutableIntStateOf(Config.soneca(c)) }
+    var notifOk by remember { mutableStateOf(Notificacoes.permitido(c)) }
+    var exatoOk by remember { mutableStateOf(Alarmes.podeExato(c)) }
+
+    // Reavalia as permissões ao voltar das telas do sistema.
+    val dono = LocalLifecycleOwner.current
+    DisposableEffect(dono) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) {
+                notifOk = Notificacoes.permitido(c)
+                exatoOk = Alarmes.podeExato(c)
+            }
+        }
+        dono.lifecycle.addObserver(obs)
+        onDispose { dono.lifecycle.removeObserver(obs) }
+    }
+    val pedirNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifOk = it }
+
+    Scaffold(
+        containerColor = cs.background,
+        topBar = {
+            TopAppBar(
+                title = { Text("Ajustes", style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    IconButton(onClick = voltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
+                },
+            )
+        },
+    ) { p ->
+        Column(
+            Modifier.fillMaxSize().padding(p).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Secao("Aparência")
+            Grupo {
+                Bloco("Tema") {
+                    Segmentado(
+                        listOf(TemaApp.SISTEMA to "Sistema", TemaApp.CLARO to "Claro", TemaApp.ESCURO to "Escuro"),
+                        Aparencia.tema,
+                        { Aparencia.definirTema(c, it) },
+                    )
+                }
+                HorizontalDivider(color = cs.outlineVariant)
+                Bloco("Cor", detalhe = nomeDaCor(Aparencia.cor)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CorDestaque.values().toList().chunked(5).forEach { linha ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                linha.forEach { cd ->
+                                    val sel = Aparencia.cor == cd
+                                    Box(
+                                        Modifier
+                                            .size(46.dp)
+                                            .clip(CircleShape)
+                                            .border(if (sel) 3.dp else 0.dp, cs.onSurface, CircleShape)
+                                            .padding(5.dp)
+                                            .clip(CircleShape)
+                                            .background(amostraDe(cd))
+                                            .clickable { Aparencia.definirCor(c, cd) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Secao("Lembretes")
+            Grupo {
+                Linha("Voz", "Fala o nome dos suplementos") {
+                    Switch(voz, { voz = it; Config.definirVoz(c, it) })
+                }
+                HorizontalDivider(color = cs.outlineVariant)
+                Bloco("Adiar", detalhe = "Minutos até o novo aviso") {
+                    Segmentado(
+                        listOf(5, 10, 15, 30).map { it to "$it" },
+                        soneca,
+                        { soneca = it; Config.definirSoneca(c, it) },
+                    )
+                }
+            }
+
+            Secao("Permissões")
+            Grupo {
+                Linha(
+                    "Notificações", if (notifOk) "Permitidas" else "Bloqueadas",
+                    destaque = notifOk,
+                ) {
+                    if (!notifOk) TextButton(onClick = {
+                        if (Build.VERSION.SDK_INT >= 33) pedirNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else c.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
+                    }) { Text("Permitir") }
+                }
+                HorizontalDivider(color = cs.outlineVariant)
+                Linha(
+                    "Alarmes exatos", if (exatoOk) "Permitidos" else "Sem isso o aviso atrasa",
+                    destaque = exatoOk,
+                ) {
+                    if (!exatoOk && Build.VERSION.SDK_INT >= 31) TextButton(onClick = {
+                        c.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${c.packageName}")))
+                    }) { Text("Permitir") }
+                }
+            }
+
+            FilledTonalButton(
+                onClick = {
+                    val agora = java.time.LocalTime.now()
+                    Notificacoes.mostrar(
+                        c,
+                        Horario(id = 9999, hora = agora.hour, minuto = agora.minute),
+                        listOf(Suplemento(nome = "Teste de lembrete", cor = 0)),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
+            ) { Text("Testar") }
+        }
+    }
+}
+
+@Composable
+private fun Secao(titulo: String) {
+    Text(
+        titulo,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp),
+    )
+}
+
+@Composable
+private fun Grupo(conteudo: @Composable () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(1.dp),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Column { conteudo() } }
+}
+
+/** Título + controle abaixo, em largura total. */
+@Composable
+private fun Bloco(titulo: String, detalhe: String? = null, controle: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(titulo, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (detalhe != null) {
+                Text(detalhe, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        controle()
+    }
+}
+
+/** Título e subtítulo à esquerda, controle à direita. */
+@Composable
+private fun Linha(titulo: String, subtitulo: String, destaque: Boolean = false, direita: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = MaterialTheme.typography.titleMedium)
+            Text(
+                subtitulo, style = MaterialTheme.typography.bodySmall,
+                color = if (destaque) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        direita()
+    }
+}
