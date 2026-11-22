@@ -48,6 +48,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -151,24 +153,35 @@ fun TelaAjustes(voltar: () -> Unit) {
                     )
                 }
                 HorizontalDivider(color = cs.outlineVariant)
-                Bloco("Cor", detalhe = nomeDaCor(Aparencia.cor)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CorDestaque.values().toList().chunked(5).forEach { linha ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                linha.forEach { cd ->
-                                    val sel = Aparencia.cor == cd
-                                    Box(
-                                        Modifier
-                                            .size(46.dp)
-                                            .clip(CircleShape)
-                                            .border(if (sel) 3.dp else 0.dp, cs.onSurface, CircleShape)
-                                            .padding(5.dp)
-                                            .clip(CircleShape)
-                                            .background(amostraDe(cd))
-                                            .clickable { Aparencia.definirCor(c, cd) },
-                                    )
-                                }
+                val escuroAgora = temaEscuro()
+                if (escuroAgora) {
+                    Bloco("Fundo escuro · ${Aparencia.fundo.nome}") {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            FundoEscuro.values().forEach { fd ->
+                                val sel = Aparencia.fundo == fd
+                                Box(
+                                    Modifier.size(40.dp).clip(CircleShape).background(fd.cor)
+                                        .border(if (sel) 3.dp else 1.dp, if (sel) cs.onSurface else cs.outline, CircleShape)
+                                        .clickable { Aparencia.definirFundo(c, fd) },
+                                )
                             }
+                        }
+                    }
+                    HorizontalDivider(color = cs.outlineVariant)
+                }
+                Bloco("Destaque · ${nomeDaCor(Aparencia.cor)}") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        CorDestaque.values().filter { it != CorDestaque.AUTOMATICA || Build.VERSION.SDK_INT >= 31 }.forEach { cd ->
+                            val sel = Aparencia.cor == cd
+                            val m = Modifier.size(40.dp).clip(CircleShape)
+                                .then(if (sel) Modifier.border(3.dp, cs.onSurface, CircleShape) else Modifier)
+                                .clickable { Aparencia.definirCor(c, cd) }
+                            if (cd == CorDestaque.AUTOMATICA) {
+                                Box(m.background(esquemaDe(cd, escuroAgora, ctx = c).primary), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(20.dp),
+                                        tint = if (escuroAgora) Color.White else Color(0xFF1A1A1A))
+                                }
+                            } else Box(m.background(amostraDe(cd, escuroAgora)))
                         }
                     }
                 }

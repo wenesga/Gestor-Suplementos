@@ -123,8 +123,8 @@ private fun abrirApp() = actionStartActivity(Intent(LocalContext.current, MainAc
 private fun TemaWidget(conteudo: @Composable () -> Unit) {
     GlanceTheme(
         colors = ColorProviders(
-            light = esquemaDe(Aparencia.cor, false),
-            dark = esquemaDe(Aparencia.cor, true),
+            light = esquemaDe(Aparencia.cor, false, ctx = LocalContext.current),
+            dark = esquemaDe(Aparencia.cor, true, ctx = LocalContext.current),
         ),
         content = conteudo,
     )

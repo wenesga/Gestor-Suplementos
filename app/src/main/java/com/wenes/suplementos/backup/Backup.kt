@@ -95,7 +95,7 @@ object Backup {
         return JSONObject()
             .put("tipo", tipo).put("versao", VERSAO).put("exportadoEm", LocalDateTime.now().toString())
             .put("config", JSONObject()
-                .put("tema", Aparencia.tema.name).put("cor", Aparencia.cor.name)
+                .put("tema", Aparencia.tema.name).put("cor", Aparencia.cor.name).put("fundo", Aparencia.fundo.name)
                 .put("voz", Config.voz(ctx)).put("soneca", Config.soneca(ctx)).put("nome", Config.nome(ctx)))
             .put("suplementos", JSONArray().also { a ->
                 dao.listaSuplementos().forEach { s ->
@@ -214,6 +214,7 @@ object Backup {
         raiz.optJSONObject("config")?.let { c ->
             runCatching { Aparencia.definirTema(ctx, TemaApp.valueOf(c.getString("tema"))) }
             runCatching { Aparencia.definirCor(ctx, CorDestaque.valueOf(c.getString("cor"))) }
+            runCatching { Aparencia.definirFundo(ctx, com.wenes.suplementos.ui.FundoEscuro.valueOf(c.getString("fundo"))) }
             if (c.has("voz")) Config.definirVoz(ctx, c.getBoolean("voz"))
             if (c.has("soneca")) Config.definirSoneca(ctx, c.getInt("soneca"))
             if (c.has("nome")) Config.definirNome(ctx, c.getString("nome"))

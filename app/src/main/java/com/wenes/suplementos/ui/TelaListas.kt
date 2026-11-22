@@ -125,18 +125,22 @@ fun TelaSuplementos(vm: AppViewModel, abrir: (Long) -> Unit) {
                             val dose = if (s.mostrarDose()) s.doseTexto() else ""
                             val sub = listOf(dose, freq, horas.joinToString(" · ")).filter { it.isNotBlank() }.joinToString("  |  ")
                             if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
-                            if (dias != null) {
-                                Text(
-                                    "Dura $dias " + if (dias == 1) "dia" else "dias",
-                                    style = MaterialTheme.typography.bodySmall, color = if (baixo) cs.error else cs.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        val e = s.estoque
-                        if (e != null) {
-                            Box(Modifier.padding(end = 16.dp).align(Alignment.CenterVertically)) {
-                                if (baixo) Selo(s.qtdTexto(e), cs.errorContainer, cs.error)
-                                else Selo(s.qtdTexto(e), cs.secondaryContainer, cs.onSecondaryContainer)
+                            val e = s.estoque
+                            if (dias != null || e != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    if (dias != null) {
+                                        Text(
+                                            "Dura $dias " + if (dias == 1) "dia" else "dias",
+                                            style = MaterialTheme.typography.bodySmall, color = if (baixo) cs.error else cs.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    } else Spacer(Modifier.weight(1f))
+                                    if (e != null) {
+                                        if (baixo) Selo(s.qtdTexto(e), cs.errorContainer, cs.error)
+                                        else Selo(s.qtdTexto(e), cs.secondaryContainer, cs.onSecondaryContainer)
+                                    }
+                                }
                             }
                         }
                     }
