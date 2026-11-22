@@ -231,25 +231,25 @@ private fun ConteudoMedio(d: DadosWidget) {
         } else {
             d.linhas.take(linhasMax).forEach { l ->
                 Row(
-                    GlanceModifier.fillMaxWidth().height(alturaLinha).background(cores.secondaryContainer)
+                    GlanceModifier.fillMaxWidth().height(alturaLinha).background(cores.surfaceVariant)
                         .cornerRadius(14.dp).padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         l.hora, modifier = GlanceModifier.width(46.dp),
                         style = TextStyle(
-                            color = if (l.atrasada) cores.error else cores.onSecondaryContainer,
+                            color = if (l.atrasada) cores.error else cores.onSurface,
                             fontSize = 13.sp, fontWeight = FontWeight.Medium,
                         ),
                     )
                     Text(
                         l.nomes, maxLines = 1, modifier = GlanceModifier.defaultWeight(),
-                        style = TextStyle(color = cores.onSecondaryContainer, fontSize = 13.sp),
+                        style = TextStyle(color = cores.onSurface, fontSize = 13.sp),
                     )
                     Image(
                         provider = ImageProvider(R.drawable.ic_widget_marcar),
                         contentDescription = "Marcar como tomada",
-                        colorFilter = ColorFilter.tint(cores.onSecondaryContainer),
+                        colorFilter = ColorFilter.tint(cores.onSurface),
                         modifier = GlanceModifier.size(26.dp)
                             .clickable(actionRunCallback<MarcarDoseCallback>(actionParametersOf(ChaveHorario to l.horarioId))),
                     )
@@ -325,7 +325,7 @@ private fun ConteudoCompacto(d: DadosWidget) {
         } else {
             d.linhas.take(linhasMax).forEach { l ->
                 Row(
-                    GlanceModifier.fillMaxWidth().defaultWeight().background(cores.secondaryContainer)
+                    GlanceModifier.fillMaxWidth().defaultWeight().background(cores.surfaceVariant)
                         .cornerRadius(14.dp).padding(start = 10.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -333,19 +333,19 @@ private fun ConteudoCompacto(d: DadosWidget) {
                         Text(
                             l.hora,
                             style = TextStyle(
-                                color = if (l.atrasada) cores.error else cores.onSecondaryContainer,
+                                color = if (l.atrasada) cores.error else cores.onSurface,
                                 fontSize = 20.sp, fontWeight = FontWeight.Medium,
                             ),
                         )
                         Text(
                             l.nomes, maxLines = 1,
-                            style = TextStyle(color = cores.onSecondaryContainer, fontSize = 15.sp),
+                            style = TextStyle(color = cores.onSurface, fontSize = 15.sp),
                         )
                     }
                     Image(
                         provider = ImageProvider(R.drawable.ic_widget_marcar),
                         contentDescription = "Marcar como tomada",
-                        colorFilter = ColorFilter.tint(cores.onSecondaryContainer),
+                        colorFilter = ColorFilter.tint(cores.onSurface),
                         modifier = GlanceModifier.size(36.dp)
                             .clickable(actionRunCallback<MarcarDoseCallback>(actionParametersOf(ChaveHorario to l.horarioId))),
                     )
