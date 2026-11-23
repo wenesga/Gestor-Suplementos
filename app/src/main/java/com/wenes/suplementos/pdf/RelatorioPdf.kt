@@ -1,7 +1,9 @@
 package com.wenes.suplementos.pdf
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import com.wenes.suplementos.R
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -68,7 +70,7 @@ object RelatorioPdf {
         val doc = PdfDocument()
         try {
             val pagina = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
-            Desenho(pagina.canvas, d).desenhar()
+            Desenho(pagina.canvas, d, ctx).desenhar()
             doc.finishPage(pagina)
             val pasta = File(ctx.cacheDir, "compartilhar").apply { mkdirs() }
             val arquivo = File(pasta, "relatorio-suplementos-${d.fim}.pdf")
@@ -79,7 +81,7 @@ object RelatorioPdf {
         }
     }
 
-    private class Desenho(val c: Canvas, val d: DadosRelatorio) {
+    private class Desenho(val c: Canvas, val d: DadosRelatorio, val ctxIcone: Context) {
         val pt: Locale = Locale.forLanguageTag("pt-BR")
         val t = TextPaint(Paint.ANTI_ALIAS_FLAG)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -113,24 +115,29 @@ object RelatorioPdf {
         fun secao(s: String, x: Float, y: Float) =
             txt(s.uppercase(pt), x, y, 10.5f, ACENTO, medio, espaco = 0.06f)
 
-        /** Cápsula do ícone do app: provisório, até existir o ícone definitivo. */
+        /** Ícone do app: fundo grafite e o desenho do ícone adaptativo. */
         fun logo(x: Float, y: Float, s: Float) {
-            caixa(x, y, x + s, y + s, s * 0.22f, 0xFF0B8F6A.toInt())
+            val bmp = BitmapFactory.decodeResource(ctxIcone.resources, R.drawable.ic_launcher_monocromo) ?: return
+            val lado = s * 1.695f
             val cx = x + s / 2
             val cy = y + s / 2
-            val meio = s * 0.2037f
-            val alto = s * 0.111f
-            val r = RectF(cx - meio, cy - alto, cx + meio, cy + alto)
-            c.save()
-            c.rotate(-45f, cx, cy)
-            p.style = Paint.Style.FILL; p.color = 0xFFFFFFFF.toInt()
-            c.drawRoundRect(r, alto, alto, p)
-            c.save()
-            c.clipRect(cx, cy - alto, cx + meio + 1f, cy + alto)
-            p.color = 0xFF9BF2D3.toInt()
-            c.drawRoundRect(r, alto, alto, p)
-            c.restore()
-            c.restore()
+            val dest = RectF(cx - lado / 2, cy - lado / 2, cx + lado / 2, cy + lado / 2)
+            val b = lado
+            fun metade(cor: Int, verde: Boolean) {
+                val path = android.graphics.Path().apply {
+                    moveTo(cx + b, cy - b); lineTo(cx - b, cy + b)
+                    if (verde) lineTo(cx + b, cy + b) else lineTo(cx - b, cy - b)
+                    close()
+                }
+                c.save()
+                c.clipPath(path)
+                val pb = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                pb.colorFilter = android.graphics.PorterDuffColorFilter(cor, android.graphics.PorterDuff.Mode.SRC_IN)
+                c.drawBitmap(bmp, null, dest, pb)
+                c.restore()
+            }
+            metade(0xFF44484F.toInt(), false)
+            metade(0xFF33C48F.toInt(), true)
         }
 
         fun corAdesao(f: Float) = when {
