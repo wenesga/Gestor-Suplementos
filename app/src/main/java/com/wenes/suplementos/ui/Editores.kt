@@ -436,7 +436,7 @@ private fun LinhaInterruptor(titulo: String, marcado: Boolean, aoMudar: (Boolean
 
 /** Campo de texto: cantos de 12 dp, fundo mais escuro que o cartão. */
 @Composable
-private fun CampoTexto(
+fun CampoTexto(
     valor: String, aoMudar: (String) -> Unit, modifier: Modifier = Modifier,
     label: @Composable (() -> Unit)? = null, singleLine: Boolean = false, minLines: Int = 1,
     readOnly: Boolean = false, isError: Boolean = false,
@@ -444,13 +444,14 @@ private fun CampoTexto(
     supportingText: @Composable (() -> Unit)? = null,
     suffix: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
+    placeholder: @Composable (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     OutlinedTextField(
         valor, aoMudar,
         modifier = modifier, label = label, singleLine = singleLine, minLines = minLines,
         readOnly = readOnly, isError = isError, keyboardOptions = keyboardOptions,
-        supportingText = supportingText, suffix = suffix, trailingIcon = trailingIcon,
+        supportingText = supportingText, suffix = suffix, trailingIcon = trailingIcon, placeholder = placeholder,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
             focusedContainerColor = cs.surfaceContainerLowest, unfocusedContainerColor = cs.surfaceContainerLowest,

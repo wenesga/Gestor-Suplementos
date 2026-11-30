@@ -9,7 +9,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -209,7 +208,7 @@ fun TelaAjustes(voltar: () -> Unit) {
             Secao("Relatório")
             Grupo {
                 Bloco("Nome", detalhe = "Aparece no PDF") {
-                    OutlinedTextField(
+                    CampoTexto(
                         nome, { nome = it; Config.definirNome(c, it) },
                         singleLine = true,
                         placeholder = { Text("Seu nome") },
