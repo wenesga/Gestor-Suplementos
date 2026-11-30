@@ -33,7 +33,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -276,8 +275,7 @@ fun TelaAjustes(voltar: () -> Unit) {
                 }
             }
 
-            FilledTonalButton(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            BotaoSuave(
                 onClick = {
                     val agora = java.time.LocalTime.now()
                     Notificacoes.mostrar(
@@ -298,7 +296,7 @@ fun TelaAjustes(voltar: () -> Unit) {
 private fun BotoesBackup(exportar: () -> Unit, importar: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         androidx.compose.material3.Button(onClick = exportar, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.CloudUpload, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Backup") }
-        FilledTonalButton(onClick = importar, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.History, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Restaurar") }
+        BotaoSuave(onClick = importar, modifier = Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.History, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Restaurar") }
     }
 }
 

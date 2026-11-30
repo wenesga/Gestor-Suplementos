@@ -259,3 +259,20 @@ fun Vazio(titulo: String, texto: String) {
         Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** Botão secundário (tom suave): cantos de 8 dp e, no escuro, borda fina para não sumir no cartão. */
+@Composable
+fun BotaoSuave(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    androidx.compose.material3.FilledTonalButton(
+        onClick = onClick, modifier = modifier, enabled = enabled,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        border = if (temaEscuro()) BorderStroke(1.dp, cs.onPrimaryContainer.copy(alpha = .35f)) else null,
+        content = content,
+    )
+}

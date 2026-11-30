@@ -104,7 +104,7 @@ fun TelaHistorico(vm: AppViewModel) {
         return if (e == 0) 0 else (100 * u.sumOf { it.tomado } / e)
     }
 
-    AbaScaffold("Histórico", acoes = { androidx.compose.material3.FilledTonalButton(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.padding(end = 16.dp).height(40.dp), onClick = exportar) { Text("Exportar") } }) { p ->
+    AbaScaffold("Histórico", acoes = { BotaoSuave(modifier = Modifier.padding(end = 16.dp).height(40.dp), onClick = exportar) { Text("Exportar") } }) { p ->
     LazyColumn(
         contentPadding = PaddingValues(
             start = margemCentral(), end = margemCentral(),
