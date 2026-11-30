@@ -88,6 +88,10 @@ Kotlin · Jetpack Compose · Material 3 · Room · Glance (widgets) · WorkManag
 - O app não usa conta nem internet.
 - O backup vai só para o local que você escolher.
 
+## 📄 Licença
+
+[PolyForm Noncommercial 1.0.0](LICENSE): pode ver, usar e modificar para **uso não comercial**. **Vender ou usar em produto comercial não é permitido.**
+
 ---
 
 <div align="center">
