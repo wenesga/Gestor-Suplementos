@@ -66,7 +66,7 @@ Widgets de **tamanho fixo**, desenhados sob medida para cada tamanho, com versõ
 ## 🎨 Aparência
 
 - 🌗 Tema **Sistema, Claro ou Escuro**.
-- ⚫ **Sete fundos escuros** à escolha: Preto, Petróleo, Marinho, Vinho, Grafite, Verde e Roxo.
+- ⚫ **Sete fundos escuros** à escolha: Preto, Ardósia, Marinho, Vinho, Grafite, Verde e Roxo.
 - 🌈 **Seis cores de destaque** e a **Automática**, que acompanha o papel de parede (Android 12+).
 - Cartões com sombra, botões de cantos suaves e caixas de diálogo que sobem de baixo.
 
