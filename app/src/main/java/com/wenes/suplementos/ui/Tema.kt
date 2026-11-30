@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import android.os.Build
@@ -33,8 +32,9 @@ enum class TemaApp { SISTEMA, CLARO, ESCURO }
 enum class CorDestaque { AUTOMATICA, AZUL, ACO, VERDE, TURQUESA, LARANJA, CINZA }
 
 /** Fundos do tema escuro. */
-enum class FundoEscuro(val cor: Color, val nome: String) {
-    PRETO(Color(0xFF000000), "Preto"), ARDOSIA(Color(0xFF303642), "Ardósia"), MARINHO(Color(0xFF171A26), "Marinho"),
+enum class FundoEscuro(val cor: Color, val nome: String, val cartao: Color? = null) {
+    PRETO(Color(0xFF000000), "Preto"), ARDOSIA(Color(0xFF303642), "Ardósia", Color(0xFF3D4552)),
+    MARINHO(Color(0xFF171A26), "Marinho"),
     VINHO(Color(0xFF1A1113), "Vinho"), GRAFITE(Color(0xFF121416), "Grafite"), VERDE(Color(0xFF0B1512), "Verde"),
     ROXO(Color(0xFF14101D), "Roxo"),
 }
@@ -106,15 +106,15 @@ private val BaseClara = lightColorScheme().copy(
     error = Color(0xFFC0463C), errorContainer = Color(0xFFFADAD6),
 )
 
-private fun baseEscura(f: Color): ColorScheme {
-    // Fundo mais claro (Ardósia): os cartões clareiam menos, para não ficarem lavados.
-    val k = if (f.luminance() > 0.025f) 0.35f else 1f
+private fun baseEscura(f: Color, cartao: Color? = null): ColorScheme {
+    // Com cor de cartão própria (Ardósia), os níveis seguem a mesma escala, mas em direção a ela.
+    fun nivel(x: Float) = if (cartao != null) androidx.compose.ui.graphics.lerp(f, cartao, x / .11f) else clarear(f, x)
     return darkColorScheme().copy(
         background = f, surface = f, surfaceDim = f,
-        surfaceContainerLowest = f, surfaceContainerLow = clarear(f, .07f * k),
-        surfaceContainer = clarear(f, .04f * k), surfaceContainerHigh = clarear(f, .11f * k),
-        surfaceContainerHighest = clarear(f, .15f * k), surfaceBright = clarear(f, .20f * k),
-        surfaceVariant = clarear(f, .15f * k), outlineVariant = clarear(f, .15f * k),
+        surfaceContainerLowest = f, surfaceContainerLow = nivel(.07f),
+        surfaceContainer = nivel(.04f), surfaceContainerHigh = nivel(.11f),
+        surfaceContainerHighest = nivel(.15f), surfaceBright = nivel(.20f),
+        surfaceVariant = nivel(.15f), outlineVariant = nivel(.15f),
         onBackground = Color(0xFFF2F4F8), onSurface = Color(0xFFF2F4F8), onSurfaceVariant = Color(0xFFC5CAD6),
         outline = Color(0xFF8E9195),
         error = Color(0xFFFF8A80), errorContainer = Color(0xFF5C1F1B),
@@ -123,7 +123,7 @@ private fun baseEscura(f: Color): ColorScheme {
 
 /** Esquema de cores do app (também usado pelo widget). Automática usa o papel de parede no Android 12+. */
 fun esquemaDe(cor: CorDestaque, escuro: Boolean, fundo: FundoEscuro = Aparencia.fundo, ctx: Context? = null): ColorScheme {
-    val base = if (escuro) baseEscura(fundo.cor) else BaseClara
+    val base = if (escuro) baseEscura(fundo.cor, fundo.cartao) else BaseClara
     if (cor == CorDestaque.AUTOMATICA && ctx != null && Build.VERSION.SDK_INT >= 31) {
         val d = if (escuro) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         return if (escuro) d.copy(
