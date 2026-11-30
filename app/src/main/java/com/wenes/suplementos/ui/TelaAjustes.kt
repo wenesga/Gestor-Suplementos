@@ -22,6 +22,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -131,7 +135,7 @@ fun TelaAjustes(voltar: () -> Unit) {
         containerColor = cs.background,
         topBar = {
             TopAppBar(
-                title = { Text("Ajustes", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("Configurações", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = voltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
                 },
@@ -238,7 +242,7 @@ fun TelaAjustes(voltar: () -> Unit) {
                     "Notificações", if (notifOk) "Permitidas" else "Bloqueadas",
                     destaque = notifOk,
                 ) {
-                    if (!notifOk) TextButton(onClick = {
+                    if (!notifOk) TextButton(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), onClick = {
                         if (Build.VERSION.SDK_INT >= 33) pedirNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
                         else c.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
                     }) { Text("Permitir") }
@@ -248,37 +252,33 @@ fun TelaAjustes(voltar: () -> Unit) {
                     "Alarmes exatos", if (exatoOk) "Permitidos" else "Sem isso o aviso atrasa",
                     destaque = exatoOk,
                 ) {
-                    if (!exatoOk && Build.VERSION.SDK_INT >= 31) TextButton(onClick = {
+                    if (!exatoOk && Build.VERSION.SDK_INT >= 31) TextButton(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), onClick = {
                         c.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${c.packageName}")))
                     }) { Text("Permitir") }
                 }
             }
 
             pendente?.let { (tudo, uri) ->
-                AlertDialog(
-                    onDismissRequest = { pendente = null },
-                    title = { Text("Substituir?") },
-                    text = {
-                        Text(
-                            if (tudo) "Os suplementos, os horários e o histórico atuais serão trocados pelos do arquivo."
-                            else "Os suplementos e horários atuais serão trocados pelos do arquivo, e o histórico atual será apagado.",
-                        )
+                CaixaDialogo(
+                    "Substituir?", aoFechar = { pendente = null }, textoAcao = "Substituir", destrutivo = true,
+                    aoConfirmar = {
+                        pendente = null
+                        escopo.launch {
+                            val ok = if (tudo) Backup.importarCompleto(c, uri) else Backup.importarSuplementos(c, uri)
+                            if (ok) { voz = Config.voz(c); soneca = Config.soneca(c); nome = Config.nome(c) }
+                            Toast.makeText(c, if (ok) "Backup restaurado" else "Arquivo inválido", Toast.LENGTH_SHORT).show()
+                        }
                     },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            pendente = null
-                            escopo.launch {
-                                val ok = if (tudo) Backup.importarCompleto(c, uri) else Backup.importarSuplementos(c, uri)
-                                if (ok) { voz = Config.voz(c); soneca = Config.soneca(c); nome = Config.nome(c) }
-                                Toast.makeText(c, if (ok) "Backup restaurado" else "Arquivo inválido", Toast.LENGTH_SHORT).show()
-                            }
-                        }) { Text("Substituir", color = cs.error) }
-                    },
-                    dismissButton = { TextButton(onClick = { pendente = null }) { Text("Cancelar") } },
-                )
+                ) {
+                    TextoDaCaixa(
+                        if (tudo) "Os dados atuais serão trocados pelos do arquivo."
+                        else "Suplementos e horários serão trocados; o histórico será apagado.",
+                    )
+                }
             }
 
             FilledTonalButton(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                 onClick = {
                     val agora = java.time.LocalTime.now()
                     Notificacoes.mostrar(
@@ -297,9 +297,9 @@ fun TelaAjustes(voltar: () -> Unit) {
 /** Backup e Restaurar lado a lado, de largura igual. */
 @Composable
 private fun BotoesBackup(exportar: () -> Unit, importar: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        FilledTonalButton(onClick = exportar, modifier = Modifier.weight(1f)) { Text("Backup") }
-        OutlinedButton(onClick = importar, modifier = Modifier.weight(1f)) { Text("Restaurar") }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        androidx.compose.material3.Button(onClick = exportar, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.CloudUpload, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Backup") }
+        FilledTonalButton(onClick = importar, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.History, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Restaurar") }
     }
 }
 
@@ -307,18 +307,18 @@ private fun BotoesBackup(exportar: () -> Unit, importar: () -> Unit) {
 private fun Secao(titulo: String) {
     Text(
         titulo,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, top = 12.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 0.dp),
     )
 }
 
 @Composable
 private fun Grupo(conteudo: @Composable () -> Unit) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(1.dp),
-        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(3.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth(),
     ) { Column { conteudo() } }
 }

@@ -65,10 +65,11 @@ fun TelaHoje(vm: AppViewModel, lista: LazyStaggeredGridState, barra: TopAppBarSt
 
     AbaScaffold(
         titulo = "Suplementos",
+        icone = true,
         estadoBarra = barra,
         acoes = {
             IconButton(onClick = onAjustes) {
-                Icon(Icons.Rounded.Settings, contentDescription = "Ajustes", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Rounded.Settings, contentDescription = "Configurações", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
     ) { p ->
@@ -119,7 +120,7 @@ private fun Cabecalho(agora: LocalDateTime, doses: List<DoseHoje>, feitos: Int, 
     // No escuro, um degradê fundo que combina com o azul-marinho; no claro, o vivo de sempre.
     val cs = MaterialTheme.colorScheme
     val escuro = cs.background.luminance() < 0.5f
-    val primaria = if (escuro) cs.primaryContainer else cs.primary
+    val primaria = cs.primary
     val escura = if (escuro) cs.surfaceContainerHigh else cs.tertiary
 
     Box(
@@ -159,9 +160,9 @@ private fun CartaoDose(dose: DoseHoje, agora: LocalDateTime, vm: AppViewModel) {
     val atrasada = !dose.completa && (h.hora * 60 + h.minuto) < (agora.hour * 60 + agora.minute)
     val cs = MaterialTheme.colorScheme
     Card(
-        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(vertical = 14.dp)) {
             Row(
@@ -177,7 +178,7 @@ private fun CartaoDose(dose: DoseHoje, agora: LocalDateTime, vm: AppViewModel) {
                 }
                 Spacer(Modifier.weight(1f))
                 if (!dose.completa && dose.itens.size > 1) {
-                    TextButton(onClick = { vm.tomarTodos(dose) }) { Text("Todos") }
+                    TextButton(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), onClick = { vm.tomarTodos(dose) }) { Text("Todos") }
                 }
             }
             Spacer(Modifier.height(4.dp))

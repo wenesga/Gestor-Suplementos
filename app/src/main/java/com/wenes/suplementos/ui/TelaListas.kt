@@ -56,9 +56,9 @@ fun TelaAgenda(vm: AppViewModel, abrir: (Long) -> Unit) {
             items(agenda, key = { it.horario.id }) { hc ->
                 val h = hc.horario
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
-                    elevation = CardDefaults.cardElevation(1.dp),
-                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
+                    elevation = CardDefaults.cardElevation(3.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                     modifier = Modifier.clickable { abrir(h.id) },
                 ) {
                     Column(Modifier.padding(18.dp).alpha(if (h.ativo) 1f else .5f)) {
@@ -112,9 +112,9 @@ fun TelaSuplementos(vm: AppViewModel, abrir: (Long) -> Unit) {
                 // Acabando: menos de uma semana de estoque (ou, sem horário, 5 unidades ou menos).
                 val baixo = if (dias != null) dias <= 7 else (s.estoque ?: Int.MAX_VALUE) <= 5
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
-                    elevation = CardDefaults.cardElevation(1.dp),
-                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
+                    elevation = CardDefaults.cardElevation(3.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                     modifier = Modifier.clickable { abrir(s.id) },
                 ) {
                     Row(Modifier.alpha(if (s.ativo) 1f else .5f).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
@@ -154,6 +154,8 @@ fun TelaSuplementos(vm: AppViewModel, abrir: (Long) -> Unit) {
 private fun BotaoNovo(onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         onClick = onClick,
+        modifier = Modifier.height(48.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
         icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
         text = { Text("Novo") },
         containerColor = MaterialTheme.colorScheme.primary,

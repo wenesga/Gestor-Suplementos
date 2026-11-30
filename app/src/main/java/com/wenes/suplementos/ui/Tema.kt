@@ -29,7 +29,7 @@ import androidx.core.view.WindowCompat
 enum class TemaApp { SISTEMA, CLARO, ESCURO }
 
 /** Ordem igual ao Organizador Pro: Automática (Android 12+) primeiro. */
-enum class CorDestaque { AUTOMATICA, AZUL, VERDE, ROXO, TURQUESA, LARANJA, ROSA }
+enum class CorDestaque { AUTOMATICA, AZUL, ACO, VERDE, TURQUESA, LARANJA, CINZA }
 
 /** Fundos do tema escuro. */
 enum class FundoEscuro(val cor: Color, val nome: String) {
@@ -73,25 +73,22 @@ object Aparencia {
 
 private val Branco = Color.White
 
-/** Tom forte (botões e seleções com texto branco), igual no claro e no escuro, exceto o Azul. */
-private fun forte(c: CorDestaque, escuro: Boolean) = when (c) {
-    CorDestaque.AZUL -> if (escuro) Color(0xFF2F6FEB) else Color(0xFF3D7FEF)
-    CorDestaque.VERDE -> Color(0xFF0E9F6E)
-    CorDestaque.ROXO -> Color(0xFF8E6BD6)
-    CorDestaque.TURQUESA -> Color(0xFF1F8F85)
-    CorDestaque.LARANJA -> Color(0xFFD9803A)
-    CorDestaque.ROSA -> Color(0xFFD9638A)
-    CorDestaque.AUTOMATICA -> Color(0xFF3D7FEF)
-}
+/** Par de cada destaque por tema: botão (primary), suave (primaryContainer) e o texto de cada um. */
+private class Par(val botao: Long, val suave: Long, val textoBotao: Long, val textoSuave: Long)
 
-/** Tom claro (texto, links e ícones no escuro). */
-private fun claroNoEscuro(c: CorDestaque) = when (c) {
-    CorDestaque.AZUL, CorDestaque.AUTOMATICA -> Color(0xFF60A5FA)
-    CorDestaque.VERDE -> Color(0xFF4ADE80)
-    CorDestaque.ROXO -> Color(0xFFB794F6)
-    CorDestaque.TURQUESA -> Color(0xFF4DB6AC)
-    CorDestaque.LARANJA -> Color(0xFFF4A261)
-    CorDestaque.ROSA -> Color(0xFFFB7185)
+private fun par(c: CorDestaque, escuro: Boolean): Par = when (c) {
+    CorDestaque.AZUL, CorDestaque.AUTOMATICA ->
+        if (escuro) Par(0xFF9DC0F1, 0xFF243D60, 0xFF0C1C31, 0xFFD6E3F5) else Par(0xFF1D56A5, 0xFFD1E2FA, 0xFFFFFFFF, 0xFF0B203D)
+    CorDestaque.ACO ->
+        if (escuro) Par(0xFFB0C8DD, 0xFF344351, 0xFF0C2031, 0xFFD6E7F5) else Par(0xFF3F6383, 0xFFDEE6ED, 0xFFFFFFFF, 0xFF0B253D)
+    CorDestaque.VERDE ->
+        if (escuro) Par(0xFF80C6B1, 0xFF283E37, 0xFF0C3126, 0xFFD6F5EC) else Par(0xFF257E5E, 0xFFE0F0EA, 0xFFFFFFFF, 0xFF0B3D2A)
+    CorDestaque.TURQUESA ->
+        if (escuro) Par(0xFF81CFC9, 0xFF2A4644, 0xFF0C312E, 0xFFD6F5F2) else Par(0xFF2D7670, 0xFFDCEAE9, 0xFFFFFFFF, 0xFF0B3D39)
+    CorDestaque.LARANJA ->
+        if (escuro) Par(0xFFF1C09D, 0xFF603D24, 0xFF311C0C, 0xFFF5E3D6) else Par(0xFF946E4C, 0xFFF0EAE5, 0xFFFFFFFF, 0xFF3D220B)
+    CorDestaque.CINZA ->
+        if (escuro) Par(0xFFC2C5CB, 0xFF3D4148, 0xFF0C1831, 0xFFD6E0F5) else Par(0xFF50545E, 0xFFE3E5E8, 0xFFFFFFFF, 0xFF0B1B3D)
 }
 
 private fun clarear(base: Color, f: Float) = androidx.compose.ui.graphics.lerp(base, Color.White, f)
@@ -132,29 +129,28 @@ fun esquemaDe(cor: CorDestaque, escuro: Boolean, fundo: FundoEscuro = Aparencia.
             surfaceVariant = base.surfaceVariant, outlineVariant = base.outlineVariant,
         ) else d
     }
-    val f = forte(cor, escuro)
-    val t = if (escuro) claroNoEscuro(cor) else f
+    val q = par(cor, escuro)
+    val botao = Color(q.botao); val suave = Color(q.suave)
+    val txBotao = Color(q.textoBotao); val txSuave = Color(q.textoSuave)
     return base.copy(
-        primary = f, onPrimary = Branco, primaryContainer = f, onPrimaryContainer = Branco,
-        secondary = t, onSecondary = if (escuro) Color(0xFF101214) else Branco,
-        secondaryContainer = f, onSecondaryContainer = Branco,
-        tertiary = t, onTertiary = if (escuro) Color(0xFF101214) else Branco,
-        tertiaryContainer = f, onTertiaryContainer = Branco,
-        inversePrimary = t,
+        primary = botao, onPrimary = txBotao, primaryContainer = suave, onPrimaryContainer = txSuave,
+        secondary = botao, onSecondary = txBotao, secondaryContainer = suave, onSecondaryContainer = txSuave,
+        tertiary = botao, onTertiary = txBotao, tertiaryContainer = suave, onTertiaryContainer = txSuave,
+        inversePrimary = botao,
     )
 }
 
 /** Cor da bolinha na escolha do destaque, conforme o modo atual. */
-fun amostraDe(cor: CorDestaque, escuro: Boolean): Color = if (escuro) claroNoEscuro(cor) else forte(cor, false)
+fun amostraDe(cor: CorDestaque, escuro: Boolean): Color = Color(par(cor, escuro).botao)
 
 fun nomeDaCor(cor: CorDestaque) = when (cor) {
     CorDestaque.AUTOMATICA -> "Automática"
     CorDestaque.AZUL -> "Azul"
     CorDestaque.VERDE -> "Verde"
-    CorDestaque.ROXO -> "Roxo"
+    CorDestaque.ACO -> "Azul-aço"
     CorDestaque.TURQUESA -> "Turquesa"
     CorDestaque.LARANJA -> "Laranja"
-    CorDestaque.ROSA -> "Rosa"
+    CorDestaque.CINZA -> "Cinza"
 }
 
 /** O tema está escuro agora? (Escuro, ou Sistema com o sistema escuro.) */

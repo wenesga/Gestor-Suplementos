@@ -106,24 +106,16 @@ private fun Rotulo(texto: String) =
 /** Saída com alterações não salvas: pergunta antes de perder o que foi digitado. */
 @Composable
 private fun ConfirmarSaida(ficar: () -> Unit, sair: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = ficar,
-        title = { Text("Descartar?") },
-        text = { Text("As alterações ainda não foram salvas.") },
-        confirmButton = { TextButton(onClick = sair) { Text("Descartar", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = ficar) { Text("Continuar") } },
-    )
+    CaixaDialogo("Descartar?", aoFechar = ficar, textoAcao = "Descartar", aoConfirmar = sair, destrutivo = true, textoCancelar = "Continuar") {
+        TextoDaCaixa("As alterações ainda não foram salvas.")
+    }
 }
 
 @Composable
 private fun ConfirmarApagar(texto: String, ok: () -> Unit, cancelar: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = cancelar,
-        title = { Text("Apagar") },
-        text = { Text(texto) },
-        confirmButton = { TextButton(onClick = ok) { Text("Apagar", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = cancelar) { Text("Cancelar") } },
-    )
+    CaixaDialogo("Apagar?", aoFechar = cancelar, textoAcao = "Apagar", aoConfirmar = ok, destrutivo = true) {
+        TextoDaCaixa(texto)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -176,51 +168,53 @@ fun EditorSuplemento(vm: AppViewModel, id: Long, voltar: () -> Unit) {
     Moldura(
         if (id == 0L) "Novo suplemento" else "Suplemento",
         voltar = { if (alterado) confirmarSaida = true else voltar() },
-        acoes = { TextButton(onClick = salvar, enabled = podeSalvar) { Text("Salvar") } },
+        acoes = { androidx.compose.material3.FilledTonalButton(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.padding(end = 16.dp).height(40.dp), onClick = salvar, enabled = podeSalvar) { Text("Salvar") } },
     ) {
-        OutlinedTextField(
-            nome, { nome = it }, label = { Text("Nome") }, singleLine = true,
-            isError = duplicado,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            supportingText = { if (duplicado) Text("Esse suplemento já existe") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        var menuUnidade by remember { mutableStateOf(false) }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(
-                doseQtd, { doseQtd = it.filter(Char::isDigit).take(4) },
-                label = { Text("Dose") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
+        CartaoEditor(Modifier, 12) {
+            CampoTexto(
+                nome, { nome = it }, label = { Text("Nome") }, singleLine = true,
+                isError = duplicado,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                supportingText = { if (duplicado) Text("Esse suplemento já existe") },
+                modifier = Modifier.fillMaxWidth(),
             )
-            ExposedDropdownMenuBox(
-                expanded = menuUnidade, onExpandedChange = { menuUnidade = it },
-                modifier = Modifier.weight(1.4f),
-            ) {
-                OutlinedTextField(
-                    unidade, {}, readOnly = true, singleLine = true,
-                    label = { Text("Unidade") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(menuUnidade) },
-                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+            var menuUnidade by remember { mutableStateOf(false) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CampoTexto(
+                    doseQtd, { doseQtd = it.filter(Char::isDigit).take(4) },
+                    label = { Text("Dose") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
                 )
-                ExposedDropdownMenu(expanded = menuUnidade, onDismissRequest = { menuUnidade = false }) {
-                    listOf("comprimido", "cápsula", "g", "ml", "gotas", "dose").forEach { u ->
-                        DropdownMenuItem(text = { Text(u) }, onClick = { unidade = u; menuUnidade = false })
+                ExposedDropdownMenuBox(
+                    expanded = menuUnidade, onExpandedChange = { menuUnidade = it },
+                    modifier = Modifier.weight(1.4f),
+                ) {
+                    CampoTexto(
+                        unidade, {}, readOnly = true, singleLine = true,
+                        label = { Text("Unidade") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(menuUnidade) },
+                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(expanded = menuUnidade, onDismissRequest = { menuUnidade = false }) {
+                        listOf("comprimido", "cápsula", "g", "ml", "gotas", "dose").forEach { u ->
+                            DropdownMenuItem(text = { Text(u) }, onClick = { unidade = u; menuUnidade = false })
+                        }
                     }
                 }
             }
+            CampoTexto(
+                estoque, { estoque = it.filter(Char::isDigit).take(6) },
+                label = { Text("Estoque") }, singleLine = true,
+                suffix = { Text(unidade) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            CampoTexto(
+                obs, { obs = it }, label = { Text("Observação") }, modifier = Modifier.fillMaxWidth(), minLines = 2,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            )
         }
-        OutlinedTextField(
-            estoque, { estoque = it.filter(Char::isDigit).take(6) },
-            label = { Text("Estoque") }, singleLine = true,
-            suffix = { Text(unidade) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            obs, { obs = it }, label = { Text("Observação") }, modifier = Modifier.fillMaxWidth(), minLines = 2,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        )
         Rotulo("Cor")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Paleta.forEach { c ->
@@ -236,9 +230,8 @@ fun EditorSuplemento(vm: AppViewModel, id: Long, voltar: () -> Unit) {
         SeletorRepeticao(
             rep, { rep = it }, semana, { semana = it }, mes, { mes = it }, intervalo, { intervalo = it },
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Em uso", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Switch(ativo, { ativo = it })
+        CartaoEditor {
+            LinhaInterruptor("Em uso", ativo) { ativo = it }
         }
         if (existente != null) {
             TextButton(onClick = { confirmar = true }, modifier = Modifier.fillMaxWidth()) {
@@ -266,7 +259,7 @@ private fun SeletorRepeticao(
 ) {
     val diasMes = mes.split(",").mapNotNull { it.toIntOrNull() }.toSet()
     val opcoes = listOf(Repeticao.DIARIA to "Dia", Repeticao.DIAS_SEMANA to "Semana", Repeticao.DIAS_MES to "Mês", Repeticao.A_CADA to "Ciclo")
-    Segmentado(opcoes.map { it.first to it.second }, rep, onRep)
+    Segmentado(opcoes.map { it.first to it.second }, rep, onRep, emCartao = true)
     when (rep) {
         Repeticao.DIAS_SEMANA -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NOMES_DIAS.forEachIndexed { i, nome ->
@@ -350,7 +343,7 @@ fun EditorHorario(vm: AppViewModel, id: Long, voltar: () -> Unit) {
     Moldura(
         if (id == 0L) "Novo horário" else "Horário",
         voltar = { if (alterado) confirmarSaida = true else voltar() },
-        acoes = { TextButton(onClick = salvar, enabled = valido) { Text("Salvar") } },
+        acoes = { androidx.compose.material3.FilledTonalButton(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.padding(end = 16.dp).height(40.dp), onClick = salvar, enabled = valido) { Text("Salvar") } },
     ) {
         Box(
             Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
@@ -384,13 +377,10 @@ fun EditorHorario(vm: AppViewModel, id: Long, voltar: () -> Unit) {
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Falar em voz alta", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Switch(falar, { falar = it })
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Ativo", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Switch(ativo, { ativo = it })
+        CartaoEditor {
+            LinhaInterruptor("Falar em voz alta", falar) { falar = it }
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LinhaInterruptor("Ativo", ativo) { ativo = it }
         }
 
         if (existente != null) {
@@ -402,13 +392,13 @@ fun EditorHorario(vm: AppViewModel, id: Long, voltar: () -> Unit) {
 
     if (relogio) {
         val estado = rememberTimePickerState(hora, minuto, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { relogio = false },
-            confirmButton = { TextButton(onClick = { hora = estado.hour; minuto = estado.minute; relogio = false }) { Text("OK") } },
-            dismissButton = { TextButton(onClick = { relogio = false }) { Text("Cancelar") } },
-            // Rolável: em tela deitada o seletor é mais alto que a janela, e o botão OK não pode sumir.
-            text = { Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(estado) } },
-        )
+        CaixaDialogo(
+            "Horário", aoFechar = { relogio = false }, textoAcao = "OK",
+            aoConfirmar = { hora = estado.hour; minuto = estado.minute; relogio = false },
+        ) {
+            // Rolável: em tela deitada o seletor é mais alto que a janela.
+            Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(estado) }
+        }
     }
     if (confirmarSaida) ConfirmarSaida(ficar = { confirmarSaida = false }, sair = voltar)
     if (confirmar) ConfirmarApagar(
@@ -418,3 +408,53 @@ fun EditorHorario(vm: AppViewModel, id: Long, voltar: () -> Unit) {
     )
 }
 
+
+/** Cartão dos editores: mesmo padrão dos outros (fundo surfaceContainerHigh, cantos 16 dp, sombra 3 dp). */
+@Composable
+private fun CartaoEditor(modifier: Modifier = Modifier, espaco: Int = 0, conteudo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.material3.Card(
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            Modifier.padding(if (espaco > 0) 16.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(espaco.dp),
+            content = conteudo,
+        )
+    }
+}
+
+@Composable
+private fun LinhaInterruptor(titulo: String, marcado: Boolean, aoMudar: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(titulo, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(marcado, aoMudar)
+    }
+}
+
+/** Campo de texto: cantos de 12 dp, fundo mais escuro que o cartão. */
+@Composable
+private fun CampoTexto(
+    valor: String, aoMudar: (String) -> Unit, modifier: Modifier = Modifier,
+    label: @Composable (() -> Unit)? = null, singleLine: Boolean = false, minLines: Int = 1,
+    readOnly: Boolean = false, isError: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    supportingText: @Composable (() -> Unit)? = null,
+    suffix: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+) {
+    val cs = MaterialTheme.colorScheme
+    OutlinedTextField(
+        valor, aoMudar,
+        modifier = modifier, label = label, singleLine = singleLine, minLines = minLines,
+        readOnly = readOnly, isError = isError, keyboardOptions = keyboardOptions,
+        supportingText = supportingText, suffix = suffix, trailingIcon = trailingIcon,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = cs.surfaceContainerLowest, unfocusedContainerColor = cs.surfaceContainerLowest,
+            unfocusedBorderColor = cs.outlineVariant,
+        ),
+    )
+}

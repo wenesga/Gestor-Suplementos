@@ -7,6 +7,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
@@ -56,7 +59,7 @@ fun Bolinha(cor: Color, tamanho: Dp = 12.dp, modifier: Modifier = Modifier) {
 @Composable
 fun Marca(tomado: Boolean, cor: Color, onClick: () -> Unit) {
     val fundo by animateColorAsState(if (tomado) cor else Color.Transparent, label = "marca")
-    val borda by animateColorAsState(if (tomado) cor else MaterialTheme.colorScheme.outlineVariant, label = "borda")
+    val borda by animateColorAsState(if (tomado) cor else MaterialTheme.colorScheme.outline, label = "borda")
     Box(
         Modifier
             .size(34.dp)
@@ -79,18 +82,29 @@ fun <T> Segmentado(
     selecionado: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    emCartao: Boolean = false,
 ) {
+    if (emCartao) {
+        // Fora de um cartão a faixa some contra o fundo da tela: vai num cartão próprio, com 16 dp em volta.
+        androidx.compose.material3.Card(
+            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+            modifier = modifier.fillMaxWidth(),
+        ) { Segmentado(opcoes, selecionado, onSelect, Modifier.padding(16.dp)) }
+        return
+    }
     val cs = MaterialTheme.colorScheme
     Row(
         modifier.fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(cs.surfaceContainerHigh)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .background(cs.surfaceContainerLowest)
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         opcoes.forEach { (valor, nome) ->
             val sel = valor == selecionado
-            val fundo by animateColorAsState(if (sel) cs.primaryContainer else Color.Transparent, label = "segmento")
+            val fundo by animateColorAsState(if (sel) cs.primary else Color.Transparent, label = "segmento")
             Box(
                 Modifier.weight(1f)
                     .clip(MaterialTheme.shapes.small)
@@ -102,7 +116,7 @@ fun <T> Segmentado(
                 Text(
                     nome, maxLines = 1, softWrap = false,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (sel) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                    color = if (sel) cs.onPrimary else cs.onSurfaceVariant,
                 )
             }
         }
@@ -124,6 +138,7 @@ fun corChip() = androidx.compose.material3.FilterChipDefaults.filterChipColors(
 @Composable
 fun AbaScaffold(
     titulo: String,
+    icone: Boolean = false,
     estadoBarra: TopAppBarState = rememberTopAppBarState(),
     acoes: @Composable RowScope.() -> Unit = {},
     fab: @Composable () -> Unit = {},
@@ -137,7 +152,26 @@ fun AbaScaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             LargeTopAppBar(
-                title = { Text(titulo) },
+                title = {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (icone) {
+                            Box(
+                                Modifier.size(32.dp)
+                                    .shadow(3.dp, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                    .background(androidx.compose.ui.res.colorResource(com.wenes.suplementos.R.color.icone_fundo)),
+                            ) {
+                                androidx.compose.foundation.Image(
+                                    androidx.compose.ui.res.painterResource(com.wenes.suplementos.R.drawable.ic_launcher_foreground),
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize().padding(3.dp),
+                                )
+                            }
+                            androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+                        }
+                        Text(titulo)
+                    }
+                },
                 actions = acoes,
                 expandedHeight = 112.dp,
                 scrollBehavior = rolagem,

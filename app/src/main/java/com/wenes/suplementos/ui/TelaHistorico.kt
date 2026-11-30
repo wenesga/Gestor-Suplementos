@@ -104,7 +104,7 @@ fun TelaHistorico(vm: AppViewModel) {
         return if (e == 0) 0 else (100 * u.sumOf { it.tomado } / e)
     }
 
-    AbaScaffold("Histórico", acoes = { TextButton(onClick = exportar) { Text("Exportar") } }) { p ->
+    AbaScaffold("Histórico", acoes = { androidx.compose.material3.FilledTonalButton(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.padding(end = 16.dp).height(40.dp), onClick = exportar) { Text("Exportar") } }) { p ->
     LazyColumn(
         contentPadding = PaddingValues(
             start = margemCentral(), end = margemCentral(),
@@ -122,9 +122,9 @@ fun TelaHistorico(vm: AppViewModel) {
         }
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
-                elevation = CardDefaults.cardElevation(1.dp),
-                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
+                elevation = CardDefaults.cardElevation(3.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (dias.isNotEmpty()) {
@@ -286,9 +286,9 @@ private fun Estatistica(titulo: String, valor: String, unidade: String, modifier
     val cs = MaterialTheme.colorScheme
     Card(
         modifier,
-        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(1.dp),
-        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(3.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(titulo, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
