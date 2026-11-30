@@ -1,6 +1,13 @@
 package com.wenes.suplementos.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.layout.WindowInsets
@@ -54,9 +61,16 @@ fun AppSuplementos() {
     val nav = rememberNavController()
     val vm: AppViewModel = viewModel()
 
+    // Tela de segundo nível desliza pela direita; a de baixo recua um quinto. Ao voltar, o inverso. 320 ms.
+    val desliza = tween<IntOffset>(320, easing = FastOutSlowInEasing)
+    val some = tween<Float>(200)
     NavHost(
         nav, startDestination = "principal",
         modifier = Modifier.background(MaterialTheme.colorScheme.background),
+        enterTransition = { slideInHorizontally(desliza) { it } + fadeIn(some) },
+        exitTransition = { slideOutHorizontally(desliza) { -it / 5 } + fadeOut(some) },
+        popEnterTransition = { slideInHorizontally(desliza) { -it / 5 } + fadeIn(some) },
+        popExitTransition = { slideOutHorizontally(desliza) { it } + fadeOut(some) },
     ) {
         composable("principal") { Principal(vm, nav) }
         composable("ajustes") { TelaAjustes { nav.popBackStack() } }
