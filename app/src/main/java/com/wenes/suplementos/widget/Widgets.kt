@@ -30,7 +30,6 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
@@ -61,7 +60,7 @@ import java.time.LocalDate
 /*
  * Dois widgets, cada um desenhado para um tamanho exato e sem redimensionamento (resizeMode="none"):
  *  - Pequeno 2×2: a próxima dose.
- *  - Médio 4×2: até três doses pendentes, com o botão de marcar.
+ *  - Médio 5×2: até três doses pendentes, com o botão de marcar.
  * O número de linhas e de textos depende da altura real recebida, para nunca cortar nem sobrar borda.
  */
 
@@ -126,7 +125,13 @@ private fun TemaWidget(conteudo: @Composable () -> Unit) {
             light = esquemaDe(LocalContext.current, false),
             dark = esquemaDe(LocalContext.current, true),
         ),
-        content = conteudo,
+        content = {
+            // Na Xiaomi a área do widget começa acima da linha dos ícones: o desenho desce e mede a altura que sobra.
+            val tam = LocalSize.current
+            androidx.compose.runtime.CompositionLocalProvider(LocalSize provides androidx.compose.ui.unit.DpSize(tam.width, tam.height - FOLGA_DO_TOPO)) {
+                androidx.glance.layout.Box(GlanceModifier.fillMaxSize().padding(top = FOLGA_DO_TOPO)) { conteudo() }
+            }
+        },
     )
 }
 
@@ -162,7 +167,7 @@ private fun ConteudoPequeno(d: DadosWidget) {
     }
     val alto = tam.height >= 130.dp
     Column(
-        GlanceModifier.fillMaxSize().appWidgetBackground().background(cores.surface).cornerRadius(24.dp)
+        GlanceModifier.fillMaxSize().appWidgetBackground().fundo(Forma.CAMADA, cores.surface)
             .padding(14.dp).clickable(abrirApp()),
     ) {
         Text(
@@ -205,14 +210,14 @@ private fun ConteudoMedio(d: DadosWidget) {
     val cores = GlanceTheme.colors
     // Altura útil = total − padding (28) − cabeçalho (28). Cabem até 3 linhas de, no mínimo, 30 dp;
     // a altura de cada linha se ajusta para preencher o espaço, sem sobra embaixo.
-    val disponivel = tam.height - 56.dp
+    val disponivel = tam.height - 44.dp
     val linhasMax = minOf(3, maxOf(d.linhas.size, 1), (disponivel / 34.dp).toInt()).coerceAtLeast(1)
     val alturaLinha = (disponivel / linhasMax - 4.dp).coerceIn(28.dp, 38.dp)
     Column(
-        GlanceModifier.fillMaxSize().appWidgetBackground().background(cores.surface).cornerRadius(24.dp)
-            .padding(14.dp).clickable(abrirApp()),
+        GlanceModifier.fillMaxSize().appWidgetBackground().fundo(Forma.CAMADA, cores.surface)
+            .padding(8.dp).clickable(abrirApp()),
     ) {
-        Row(GlanceModifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(GlanceModifier.fillMaxWidth().height(24.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Suplementos", modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(color = cores.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium),
@@ -231,8 +236,8 @@ private fun ConteudoMedio(d: DadosWidget) {
         } else {
             d.linhas.take(linhasMax).forEach { l ->
                 Row(
-                    GlanceModifier.fillMaxWidth().height(alturaLinha).background(cores.surfaceVariant)
-                        .cornerRadius(14.dp).padding(horizontal = 10.dp),
+                    GlanceModifier.fillMaxWidth().height(alturaLinha).fundo(Forma.CANTO_12, cores.surfaceVariant)
+                        .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -270,7 +275,7 @@ private fun ConteudoMini(d: DadosWidget) {
     val cores = GlanceTheme.colors
     val primeira = d.linhas.firstOrNull()
     Column(
-        GlanceModifier.fillMaxSize().appWidgetBackground().background(cores.surface).cornerRadius(18.dp)
+        GlanceModifier.fillMaxSize().appWidgetBackground().fundo(Forma.CAMADA, cores.surface)
             .padding(6.dp).clickable(abrirApp()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -300,11 +305,11 @@ private fun ConteudoMini(d: DadosWidget) {
 private fun ConteudoCompacto(d: DadosWidget) {
     val tam = LocalSize.current
     val cores = GlanceTheme.colors
-    val disponivel = tam.height - 52.dp
+    val disponivel = tam.height - 48.dp
     val linhasMax = minOf(maxOf(d.linhas.size, 1), (disponivel / 48.dp).toInt()).coerceAtLeast(1)
     Column(
-        GlanceModifier.fillMaxSize().appWidgetBackground().background(cores.surface).cornerRadius(24.dp)
-            .padding(12.dp).clickable(abrirApp()),
+        GlanceModifier.fillMaxSize().appWidgetBackground().fundo(Forma.CAMADA, cores.surface)
+            .padding(8.dp).clickable(abrirApp()),
     ) {
         Row(GlanceModifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -325,8 +330,8 @@ private fun ConteudoCompacto(d: DadosWidget) {
         } else {
             d.linhas.take(linhasMax).forEach { l ->
                 Row(
-                    GlanceModifier.fillMaxWidth().defaultWeight().background(cores.surfaceVariant)
-                        .cornerRadius(14.dp).padding(start = 10.dp, end = 6.dp),
+                    GlanceModifier.fillMaxWidth().defaultWeight().fundo(Forma.CANTO_12, cores.surfaceVariant)
+                        .padding(start = 10.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(GlanceModifier.defaultWeight()) {
