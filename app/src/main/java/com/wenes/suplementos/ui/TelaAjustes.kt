@@ -149,7 +149,7 @@ fun TelaAjustes(voltar: () -> Unit) {
             Grupo {
                 Bloco("Tema") {
                     Segmentado(
-                        listOf(TemaApp.SISTEMA to "Sistema", TemaApp.CLARO to "Claro", TemaApp.ESCURO to "Escuro"),
+                        TemaApp.entries.map { it to it.rotulo },
                         Aparencia.tema,
                         { Aparencia.definirTema(c, it) },
                     )
@@ -157,12 +157,12 @@ fun TelaAjustes(voltar: () -> Unit) {
                 HorizontalDivider(color = cs.outlineVariant)
                 val escuroAgora = temaEscuro()
                 if (escuroAgora) {
-                    Bloco("Fundo escuro · ${Aparencia.fundo.nome}") {
+                    Bloco("Escuro · ${Aparencia.fundo.rotulo}") {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            FundoEscuro.values().forEach { fd ->
+                            FundoEscuro.entries.forEach { fd ->
                                 val sel = Aparencia.fundo == fd
                                 Box(
-                                    Modifier.size(40.dp).clip(CircleShape).background(fd.cor)
+                                    Modifier.size(40.dp).clip(CircleShape).background(com.wenes.tema.amostraDoFundo(fd))
                                         .border(if (sel) 3.dp else 1.dp, if (sel) cs.onSurface else cs.outline, CircleShape)
                                         .clickable { Aparencia.definirFundo(c, fd) },
                                 )
@@ -171,21 +171,28 @@ fun TelaAjustes(voltar: () -> Unit) {
                     }
                     HorizontalDivider(color = cs.outlineVariant)
                 }
-                Bloco("Destaque · ${nomeDaCor(Aparencia.cor)}") {
+                Bloco("Destaque · ${Aparencia.cor.rotulo}") {
+                    val cores = CorDestaque.disponiveis()
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val lado = minOf(40.dp, (maxWidth - 6.dp * (cores.size - 1)) / cores.size)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        CorDestaque.values().filter { it != CorDestaque.AUTOMATICA || Build.VERSION.SDK_INT >= 31 }.forEach { cd ->
+                        cores.forEach { cd ->
                             val sel = Aparencia.cor == cd
-                            val m = Modifier.size(40.dp).clip(CircleShape)
-                                .then(if (sel) Modifier.border(3.dp, cs.onSurface, CircleShape) else Modifier)
-                                .clickable { Aparencia.definirCor(c, cd) }
-                            if (cd == CorDestaque.AUTOMATICA) {
-                                Box(m.background(esquemaDe(cd, escuroAgora, ctx = c).primary), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(20.dp),
-                                        tint = if (escuroAgora) Color.White else Color(0xFF1A1A1A))
-                                }
-                            } else Box(m.background(amostraDe(cd, escuroAgora)))
+                            Box(
+                                Modifier.size(lado).clip(CircleShape)
+                                    .background(com.wenes.tema.amostraDe(cd, escuroAgora, c, Aparencia.cheia))
+                                    .then(if (sel) Modifier.border(3.dp, cs.onSurface, CircleShape) else Modifier)
+                                    .clickable { Aparencia.definirCor(c, cd) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (cd == CorDestaque.AUTOMATICA) Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(20.dp),
+                                    tint = if (escuroAgora) Color.White else Color(0xFF1A1A1A))
+                            }
                         }
                     }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Segmentado(com.wenes.tema.EstilosDeCor, Aparencia.cheia, { Aparencia.definirCheia(c, it) })
                 }
             }
 

@@ -16,3 +16,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "Suplementos"
 include(":app")
+
+// Tema padrão compartilhado por todos os apps (pasta irmã D:/REPOSITÓRIO/Tema-Padrao).
+include(":tema")
+project(":tema").projectDir = file("../Tema-Padrao/tema")

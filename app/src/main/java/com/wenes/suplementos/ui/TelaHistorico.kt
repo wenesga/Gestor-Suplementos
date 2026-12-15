@@ -292,7 +292,7 @@ private fun Estatistica(titulo: String, valor: String, unidade: String, modifier
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(titulo, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
-            Text(valor, style = MaterialTheme.typography.headlineMedium, color = cs.primary)
+            Text(valor, style = MaterialTheme.typography.headlineMedium, color = com.wenes.tema.textoDestaque())
             Text(unidade, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         }
     }

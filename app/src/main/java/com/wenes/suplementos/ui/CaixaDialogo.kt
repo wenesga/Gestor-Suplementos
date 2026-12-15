@@ -97,7 +97,7 @@ fun CaixaDialogo(
                         conteudo()
                         Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Pilula(textoCancelar, cs.onSurface, Modifier.weight(1f)) { fechar() }
-                            Pilula(textoAcao, if (destrutivo) cs.error else cs.primary, Modifier.weight(1f)) { aoConfirmar() }
+                            Pilula(textoAcao, if (destrutivo) cs.error else com.wenes.tema.textoDestaque(), Modifier.weight(1f)) { aoConfirmar() }
                         }
                     }
                 }

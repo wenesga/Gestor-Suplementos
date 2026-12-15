@@ -121,7 +121,7 @@ private fun Cabecalho(agora: LocalDateTime, doses: List<DoseHoje>, feitos: Int, 
     val cs = MaterialTheme.colorScheme
     val escuro = cs.background.luminance() < 0.5f
     val primaria = cs.primary
-    val escura = if (escuro) cs.surfaceContainerHigh else cs.tertiary
+    val escura = if (escuro) cs.surfaceContainerHigh else cs.primary
 
     Box(
         Modifier
