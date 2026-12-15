@@ -12,8 +12,8 @@ android {
         applicationId = "com.wenes.suplementos"
         minSdk = 26
         targetSdk = 37
-        versionCode = 16
-        versionName = "0.3.10"
+        versionCode = 18
+        versionName = "0.3.12"
     }
 
     buildTypes {

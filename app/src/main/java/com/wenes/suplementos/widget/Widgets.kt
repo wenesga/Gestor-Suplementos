@@ -173,7 +173,10 @@ private fun ConteudoPequeno(d: DadosWidget) {
         GlanceModifier.fillMaxSize().appWidgetBackground().fundo(Forma.CAMADA, cores.surface)
             .padding(8.dp).clickable(abrirApp()),
     ) {
-    Column(GlanceModifier.fillMaxSize().fundo(Forma.CANTO_12, cores.surfaceVariant).padding(10.dp)) {
+    Column(
+        GlanceModifier.fillMaxSize().fundo(Forma.CANTO_12, cores.surfaceVariant).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             rotulo,
             style = TextStyle(
@@ -185,13 +188,23 @@ private fun ConteudoPequeno(d: DadosWidget) {
             Spacer(GlanceModifier.height(4.dp))
             Text(primeira.hora, style = TextStyle(color = cores.onSurface, fontSize = 30.sp))
             Spacer(GlanceModifier.height(2.dp))
-            // Um suplemento por linha, cada um cortado sozinho; se houver mais do que cabe, a lista rola.
-            LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                items(primeira.lista) { nome ->
+            // Um suplemento por linha, cada um cortado sozinho. Com poucos, ficam no grupo centralizado;
+            // com mais do que cabe, a lista rola.
+            if (primeira.lista.size <= 2) {
+                primeira.lista.forEach { nome ->
                     Text(
                         nome, maxLines = 1, modifier = GlanceModifier.fillMaxWidth().padding(vertical = 1.dp),
                         style = TextStyle(color = cores.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium),
                     )
+                }
+            } else {
+                LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                    items(primeira.lista) { nome ->
+                        Text(
+                            nome, maxLines = 1, modifier = GlanceModifier.fillMaxWidth().padding(vertical = 1.dp),
+                            style = TextStyle(color = cores.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                        )
+                    }
                 }
             }
         } else {
