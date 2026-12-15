@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.wenes.suplementos.App
 import com.wenes.suplementos.agenda.Alarmes
 import com.wenes.suplementos.agenda.Notificacoes
+import com.wenes.suplementos.dados.Fechamento
 import com.wenes.suplementos.dados.Horario
+import com.wenes.suplementos.dados.Previsto
+import com.wenes.suplementos.dados.Registro
 import com.wenes.suplementos.dados.Suplemento
 import com.wenes.suplementos.dados.diasDeEstoque
 import com.wenes.suplementos.dados.doseTexto
@@ -51,7 +54,12 @@ const val DIAS_HISTORICO = 35
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx = app.applicationContext
-    private val dao = (app as App).banco.dao()
+    private val banco = (app as App).banco
+    private val dao = banco.dao()
+    private val pdao = banco.previstoDao()
+
+    /** Guarda os dias passados como estavam, antes de qualquer mudança na agenda. */
+    private suspend fun fecharDias() = runCatching { Fechamento.fecharAteOntem(banco) }
     // Os dados são pequenos: ficam sempre carregados, para nenhuma aba abrir vazia e "pular" ao receber a lista.
     private val espera = SharingStarted.Eagerly
 
@@ -92,15 +100,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }.filter { it.itens.isNotEmpty() }
         }.stateIn(viewModelScope, espera, emptyList())
 
+    private class Periodo(val hoje: LocalDate, val regs: List<Registro>, val previstos: List<Previsto>, val fechados: Set<Long>)
+
     val historico: StateFlow<List<DiaHistorico>> =
         combine(
             agenda,
             agora.map { it.toLocalDate() }.distinctUntilChanged().flatMapLatest { d ->
-                dao.registros(d.minusDays(DIAS_HISTORICO - 1L).toEpochDay(), d.toEpochDay()).map { d to it }
+                val de = d.minusDays(DIAS_HISTORICO - 1L).toEpochDay()
+                combine(
+                    dao.registros(de, d.toEpochDay()),
+                    pdao.previstos(de, d.toEpochDay()),
+                    pdao.fechados(de, d.toEpochDay()),
+                ) { regs, prev, fech -> Periodo(d, regs, prev, fech.toSet()) }
             },
-        ) { ag, (hoje, regs) ->
+        ) { ag, per ->
+            val hoje = per.hoje
+            val regs = per.regs
+            val porId = ag.flatMap { it.itens }.associateBy { it.id }
             (DIAS_HISTORICO - 1 downTo 0).map { atras ->
                 val d = hoje.minusDays(atras.toLong())
+                val dia = d.toEpochDay()
+                if (dia in per.fechados) {
+                    // Dia guardado: vale o que estava previsto nele, mesmo que o suplemento já tenha sido apagado.
+                    val itens = per.previstos.filter { it.data == dia }
+                        .sortedWith(compareBy({ it.hora }, { it.ordem }, { it.suplementoId }))
+                        .map { p ->
+                            ItemDia(
+                                p.hora,
+                                porId[p.suplementoId] ?: Suplemento(id = p.suplementoId, nome = p.nome, cor = p.cor, ativo = false),
+                                regs.any { it.data == dia && it.horarioId == p.horarioId && it.suplementoId == p.suplementoId },
+                            )
+                        }
+                    return@map DiaHistorico(d, itens)
+                }
                 val itens = ag.filter { it.horario.ocorreEm(d) }
                     .sortedWith(compareBy({ it.horario.hora }, { it.horario.minuto }))
                     .flatMap { hc ->
@@ -171,6 +203,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // Guarda os dias passados ao abrir e a cada virada de dia.
+        viewModelScope.launch(Dispatchers.IO) {
+            agora.map { it.toLocalDate() }.distinctUntilChanged().collect { fecharDias() }
+        }
         // Qualquer mudança nas doses de hoje (marcar, desmarcar, editar horários) atualiza os widgets.
         viewModelScope.launch(Dispatchers.IO) {
             hoje.collect { runCatching { Widgets.atualizar(ctx) } }
@@ -204,17 +240,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun salvarSuplemento(s: Suplemento) {
         viewModelScope.launch(Dispatchers.IO) {
+            fecharDias()
             if (s.id == 0L) dao.inserirSuplemento(s.copy(ordem = (suplementos.value.maxOfOrNull { it.ordem } ?: 0) + 1))
             else dao.atualizarSuplemento(s)
         }
     }
 
     fun apagarSuplemento(id: Long) {
-        viewModelScope.launch(Dispatchers.IO) { dao.apagarSuplemento(id) }
+        viewModelScope.launch(Dispatchers.IO) { fecharDias(); dao.apagarSuplemento(id) }
     }
 
     fun salvarHorario(h: Horario, ids: List<Long>) {
         viewModelScope.launch(Dispatchers.IO) {
+            fecharDias()
             val id = if (h.id == 0L) dao.inserirHorario(h) else h.also { dao.atualizarHorario(it) }.id
             dao.salvarVinculos(id, ids)
             Alarmes.agendar(ctx, h.copy(id = id))
@@ -223,6 +261,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun alternarHorario(h: Horario, ativo: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
+            fecharDias()
             val novo = h.copy(ativo = ativo)
             dao.atualizarHorario(novo)
             Alarmes.agendar(ctx, novo)
@@ -232,6 +271,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun apagarHorario(id: Long) {
         viewModelScope.launch(Dispatchers.IO) {
+            fecharDias()
             Alarmes.cancelar(ctx, id)
             Notificacoes.cancelar(ctx, id)
             dao.apagarHorario(id)

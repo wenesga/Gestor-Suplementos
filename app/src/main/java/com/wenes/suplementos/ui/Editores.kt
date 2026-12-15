@@ -241,7 +241,7 @@ fun EditorSuplemento(vm: AppViewModel, id: Long, voltar: () -> Unit) {
     }
     if (confirmarSaida) ConfirmarSaida(ficar = { confirmarSaida = false }, sair = voltar)
     if (confirmar) ConfirmarApagar(
-        "O suplemento sai de todos os horários e o histórico dele também é apagado.",
+        "O suplemento sai de todos os horários. Os dias que já passaram continuam no histórico.",
         ok = { vm.apagarSuplemento(id); confirmar = false; voltar() },
         cancelar = { confirmar = false },
     )

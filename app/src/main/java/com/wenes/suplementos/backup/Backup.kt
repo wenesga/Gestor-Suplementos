@@ -10,6 +10,8 @@ import com.wenes.suplementos.agenda.Alarmes
 import com.wenes.suplementos.agenda.Config
 import com.wenes.suplementos.dados.Horario
 import com.wenes.suplementos.dados.HorarioSuplemento
+import com.wenes.suplementos.dados.DiaFechado
+import com.wenes.suplementos.dados.Previsto
 import com.wenes.suplementos.dados.Registro
 import com.wenes.suplementos.dados.Repeticao
 import com.wenes.suplementos.dados.Suplemento
@@ -28,7 +30,7 @@ import java.time.LocalDateTime
 /**
  * Dois backups, cada um em um arquivo JSON legível:
  *  - Suplementos: suplementos, horários e ajustes. Ao importar, o histórico atual é apagado (recomeça do zero).
- *  - Completo: o mesmo, mais as doses tomadas. Ao importar, tudo é trocado pelo conteúdo do arquivo.
+ *  - Completo: o mesmo, mais as doses tomadas e o que estava previsto em cada dia passado. Ao importar, tudo é trocado pelo conteúdo do arquivo.
  * O backup Completo também pode ser importado como "Suplementos": a parte do histórico é ignorada.
  * Toda importação lê e confere o arquivo inteiro antes de tocar no banco, e troca os dados numa transação só.
  * Exportar e restaurar não são cancelados se a pessoa sair da tela no meio: terminam mesmo assim.
@@ -138,6 +140,15 @@ object Backup {
                         .put("suplementoId", r.suplementoId).put("instante", r.instante))
                 }
             })
+            val pdao = (ctx.applicationContext as App).banco.previstoDao()
+            raiz.put("previstos", JSONArray().also { a ->
+                pdao.listaPrevistos().forEach { p ->
+                    a.put(JSONObject()
+                        .put("data", p.data).put("horarioId", p.horarioId).put("suplementoId", p.suplementoId)
+                        .put("hora", p.hora).put("nome", p.nome).put("cor", p.cor).put("ordem", p.ordem))
+                }
+            })
+            raiz.put("fechados", JSONArray().also { a -> pdao.listaFechados().forEach { a.put(it.data) } })
             gravar(ctx, uri, raiz)
             true
         }.getOrDefault(false)
@@ -189,17 +200,27 @@ object Backup {
         val vinculos = raiz.getJSONArray("vinculos").mapear { o ->
             HorarioSuplemento(o.getLong("horarioId"), o.getLong("suplementoId"))
         }.filter { it.suplementoId in ids && it.horarioId in idsH }
+        // Dias guardados do histórico (backups antigos não têm: esses dias voltam a ser calculados pela agenda).
+        val previstos = if (comHistorico) raiz.optJSONArray("previstos")?.mapear { o ->
+            Previsto(
+                o.getLong("data"), o.getLong("horarioId"), o.getLong("suplementoId"),
+                o.getString("hora"), o.getString("nome"), o.getInt("cor"), o.optInt("ordem", 0),
+            )
+        }.orEmpty() else emptyList()
+        val fechados = if (comHistorico) raiz.optJSONArray("fechados")?.let { a -> (0 until a.length()).map { DiaFechado(a.getLong(it)) } }.orEmpty() else emptyList()
+        val chaves = previstos.map { Triple(it.data, it.horarioId, it.suplementoId) }.toSet()
         val registros = if (comHistorico) {
             raiz.getJSONArray("registros").mapear { o ->
                 Registro(
                     id = o.getLong("id"), data = o.getLong("data"), horarioId = o.getLong("horarioId"),
                     suplementoId = o.getLong("suplementoId"), instante = o.optLong("instante", 0),
                 )
-            }.filter { it.suplementoId in ids && it.horarioId in idsH }
+            }.filter { (it.suplementoId in ids && it.horarioId in idsH) || Triple(it.data, it.horarioId, it.suplementoId) in chaves }
         } else emptyList()
 
         val banco = (ctx.applicationContext as App).banco
         val dao = banco.dao()
+        val pdao = banco.previstoDao()
         dao.todosHorarios().forEach { Alarmes.cancelar(ctx, it.id) }   // os alarmes do arquivo entram depois
         banco.withTransaction {
             dao.apagarTodosRegistros()
@@ -210,6 +231,9 @@ object Backup {
             dao.inserirHorarios(horarios)
             dao.inserirVinculos(vinculos)
             dao.inserirRegistros(registros)
+            pdao.apagarTodosPrevistos()
+            pdao.apagarTodosFechados()
+            pdao.fechar(previstos, fechados)
         }
         raiz.optJSONObject("config")?.let { c ->
             runCatching { Aparencia.definirTema(ctx, TemaApp.valueOf(c.getString("tema"))) }

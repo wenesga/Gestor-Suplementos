@@ -182,17 +182,21 @@ abstract class SuplementoDao {
 }
 
 @Database(
-    entities = [Suplemento::class, Horario::class, HorarioSuplemento::class, Registro::class],
-    version = 4,
+    entities = [
+        Suplemento::class, Horario::class, HorarioSuplemento::class, Registro::class,
+        Previsto::class, DiaFechado::class,
+    ],
+    version = 5,
     exportSchema = false,
 )
 abstract class Banco : RoomDatabase() {
     abstract fun dao(): SuplementoDao
+    abstract fun previstoDao(): PrevistoDao
 
     companion object {
         fun criar(c: Context): Banco =
             Room.databaseBuilder(c, Banco::class.java, "suplementos.db")
-                .addMigrations(Migracao1a2, Migracao2a3, Migracao3a4)
+                .addMigrations(Migracao1a2, Migracao2a3, Migracao3a4, Migracao4a5)
                 .addCallback(Semente)
                 .build()
     }
