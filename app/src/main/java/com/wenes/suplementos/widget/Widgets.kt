@@ -35,9 +35,11 @@ import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -166,10 +168,12 @@ private fun ConteudoPequeno(d: DadosWidget) {
         else -> "PRÓXIMA DOSE"
     }
     val alto = tam.height >= 130.dp
-    Column(
+    // Camadas: cartão de fora (20 dp) e, dentro dele, a peça de 12 dp com 8 dp de folga.
+    Box(
         GlanceModifier.fillMaxSize().appWidgetBackground().fundo(Forma.CAMADA, cores.surface)
-            .padding(14.dp).clickable(abrirApp()),
+            .padding(8.dp).clickable(abrirApp()),
     ) {
+    Column(GlanceModifier.fillMaxSize().fundo(Forma.CANTO_12, cores.surfaceVariant).padding(10.dp)) {
         Text(
             rotulo,
             style = TextStyle(
@@ -202,6 +206,7 @@ private fun ConteudoPequeno(d: DadosWidget) {
             }
         }
     }
+    }
 }
 
 @Composable
@@ -213,10 +218,17 @@ private fun ConteudoMedio(d: DadosWidget) {
     val disponivel = tam.height - 44.dp
     val linhasMax = minOf(3, maxOf(d.linhas.size, 1), (disponivel / 34.dp).toInt()).coerceAtLeast(1)
     val alturaLinha = (disponivel / linhasMax - 4.dp).coerceIn(28.dp, 38.dp)
-    Column(
+    // Camadas: à esquerda o anel das doses numa peça de 12 dp; à direita o cabeçalho e as linhas.
+    Row(
         GlanceModifier.fillMaxSize().appWidgetBackground().fundo(Forma.CAMADA, cores.surface)
             .padding(8.dp).clickable(abrirApp()),
     ) {
+        Box(
+            GlanceModifier.width(92.dp).fillMaxHeight().fundo(Forma.CANTO_12, cores.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) { AnelDeDoses(d) }
+        Spacer(GlanceModifier.width(8.dp))
+        Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
         Row(GlanceModifier.fillMaxWidth().height(24.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Suplementos", modifier = GlanceModifier.defaultWeight(),
@@ -261,6 +273,7 @@ private fun ConteudoMedio(d: DadosWidget) {
                 }
                 Spacer(GlanceModifier.height(4.dp))
             }
+        }
         }
     }
 }
