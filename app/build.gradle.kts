@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -16,9 +18,27 @@ android {
         versionName = "0.3.12"
     }
 
+    // A chave fica fora do repositório, em keystore.properties.
+    val chave = rootProject.file("keystore.properties")
+    signingConfigs {
+        if (chave.exists()) {
+            create("publicacao") {
+                val p = Properties().apply { chave.inputStream().use(::load) }
+                storeFile = rootProject.file(p.getProperty("storeFile"))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
+        // Debug e release com a mesma chave, para um instalar por cima do outro.
+        debug {
+            signingConfigs.findByName("publicacao")?.let { signingConfig = it }
+        }
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("publicacao") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
