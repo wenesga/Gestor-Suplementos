@@ -1,5 +1,6 @@
 package com.wenes.suplementos.ui
 
+import com.wenes.tema.relevoBotao
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -110,6 +111,7 @@ fun CaixaDialogo(
 private fun Pilula(texto: String, cor: Color, modifier: Modifier, aoTocar: () -> Unit) {
     Box(
         modifier.height(52.dp)
+            .relevoBotao(RoundedCornerShape(26.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(26.dp))
             .clickable { aoTocar() },
         contentAlignment = Alignment.Center,

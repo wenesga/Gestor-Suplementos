@@ -1,5 +1,6 @@
 package com.wenes.suplementos.ui
 
+import com.wenes.tema.CartaoPadrao
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -42,8 +43,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -121,11 +120,7 @@ fun TelaHistorico(vm: AppViewModel) {
             }
         }
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
-                elevation = CardDefaults.cardElevation(3.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-            ) {
+            CartaoPadrao {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (dias.isNotEmpty()) {
                         // Linhas começam na segunda-feira.
@@ -284,12 +279,7 @@ private fun Legenda(cor: Color, texto: String) {
 @Composable
 private fun Estatistica(titulo: String, valor: String, unidade: String, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
-    Card(
-        modifier,
-        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(3.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-    ) {
+    CartaoPadrao(modifier) {
         Column(Modifier.padding(14.dp)) {
             Text(titulo, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
             Text(valor, style = MaterialTheme.typography.headlineMedium, color = com.wenes.tema.textoDestaque())

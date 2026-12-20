@@ -1,5 +1,7 @@
 package com.wenes.suplementos.ui
 
+import com.wenes.tema.relevoCartao
+import com.wenes.tema.CartaoPadrao
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -25,8 +27,6 @@ import androidx.compose.material3.TopAppBarState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -126,6 +126,7 @@ private fun Cabecalho(agora: LocalDateTime, doses: List<DoseHoje>, feitos: Int, 
     Box(
         Modifier
             .fillMaxWidth()
+            .relevoCartao(MaterialTheme.shapes.extraLarge)
             .background(Brush.linearGradient(listOf(primaria, escura)), MaterialTheme.shapes.extraLarge)
             .padding(22.dp),
     ) {
@@ -159,11 +160,7 @@ private fun CartaoDose(dose: DoseHoje, agora: LocalDateTime, vm: AppViewModel) {
     val h = dose.horario
     val atrasada = !dose.completa && (h.hora * 60 + h.minuto) < (agora.hour * 60 + agora.minute)
     val cs = MaterialTheme.colorScheme
-    Card(
-        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-    ) {
+    CartaoPadrao {
         Column(Modifier.padding(vertical = 14.dp)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp),

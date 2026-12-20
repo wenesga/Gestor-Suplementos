@@ -1,5 +1,7 @@
 package com.wenes.suplementos.ui
 
+import com.wenes.tema.relevoBotao
+import com.wenes.tema.CartaoPadrao
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -86,12 +88,7 @@ fun <T> Segmentado(
 ) {
     if (emCartao) {
         // Fora de um cartão a faixa some contra o fundo da tela: vai num cartão próprio, com 16 dp em volta.
-        androidx.compose.material3.Card(
-            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-            modifier = modifier.fillMaxWidth(),
-        ) { Segmentado(opcoes, selecionado, onSelect, Modifier.padding(16.dp)) }
+        CartaoPadrao(modifier.fillMaxWidth()) { Segmentado(opcoes, selecionado, onSelect, Modifier.padding(16.dp)) }
         return
     }
     val cs = MaterialTheme.colorScheme
@@ -107,6 +104,7 @@ fun <T> Segmentado(
             val fundo by animateColorAsState(if (sel) cs.primary else Color.Transparent, label = "segmento")
             Box(
                 Modifier.weight(1f)
+                    .relevoBotao(MaterialTheme.shapes.small, sel)
                     .clip(MaterialTheme.shapes.small)
                     .background(fundo)
                     .clickable { onSelect(valor) }
@@ -269,10 +267,16 @@ fun BotaoSuave(
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    androidx.compose.material3.FilledTonalButton(
-        onClick = onClick, modifier = modifier, enabled = enabled,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-        border = if (temaEscuro()) BorderStroke(1.dp, cs.onPrimaryContainer.copy(alpha = .35f)) else null,
-        content = content,
-    )
+    // Sem a folga de toque do Material o botão ocupa só o que desenha, e o relevo coincide com ele.
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalMinimumInteractiveComponentSize provides 0.dp,
+    ) {
+        androidx.compose.material3.FilledTonalButton(
+            onClick = onClick, enabled = enabled,
+            modifier = modifier.relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), enabled),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            border = if (temaEscuro()) BorderStroke(1.dp, cs.onPrimaryContainer.copy(alpha = .35f)) else null,
+            content = content,
+        )
+    }
 }

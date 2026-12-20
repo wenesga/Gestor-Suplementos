@@ -1,5 +1,7 @@
 package com.wenes.suplementos.ui
 
+import com.wenes.tema.relevoBotao
+import com.wenes.tema.CartaoPadrao
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -30,8 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -158,15 +158,18 @@ fun TelaAjustes(voltar: () -> Unit) {
                 val escuroAgora = temaEscuro()
                 if (escuroAgora) {
                     Bloco("Escuro · ${Aparencia.fundo.rotulo}") {
+                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val lado = minOf(40.dp, (maxWidth - 6.dp * (FundoEscuro.entries.size - 1)) / FundoEscuro.entries.size)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             FundoEscuro.entries.forEach { fd ->
                                 val sel = Aparencia.fundo == fd
                                 Box(
-                                    Modifier.size(40.dp).clip(CircleShape).background(com.wenes.tema.amostraDoFundo(fd))
+                                    Modifier.size(lado).clip(CircleShape).background(com.wenes.tema.amostraDoFundo(fd))
                                         .border(if (sel) 3.dp else 1.dp, if (sel) cs.onSurface else cs.outline, CircleShape)
                                         .clickable { Aparencia.definirFundo(c, fd) },
                                 )
                             }
+                        }
                         }
                     }
                     HorizontalDivider(color = cs.outlineVariant)
@@ -302,7 +305,7 @@ fun TelaAjustes(voltar: () -> Unit) {
 @Composable
 private fun BotoesBackup(exportar: () -> Unit, importar: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        androidx.compose.material3.Button(onClick = exportar, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.CloudUpload, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Backup") }
+        androidx.compose.material3.Button(onClick = exportar, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.weight(1f).height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))) { Icon(Icons.Rounded.CloudUpload, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Backup") }
         BotaoSuave(onClick = importar, modifier = Modifier.weight(1f).height(48.dp)) { Icon(Icons.Rounded.History, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Restaurar") }
     }
 }
@@ -319,12 +322,7 @@ private fun Secao(titulo: String) {
 
 @Composable
 private fun Grupo(conteudo: @Composable () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(3.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) { Column { conteudo() } }
+    CartaoPadrao(Modifier.fillMaxWidth()) { Column { conteudo() } }
 }
 
 /** Título + controle abaixo, em largura total. */

@@ -1,5 +1,6 @@
 package com.wenes.suplementos.ui
 
+import com.wenes.tema.CartaoPadrao
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -412,12 +413,7 @@ fun EditorHorario(vm: AppViewModel, id: Long, voltar: () -> Unit) {
 /** Cartão dos editores: mesmo padrão dos outros (fundo surfaceContainerHigh, cantos 16 dp, sombra 3 dp). */
 @Composable
 private fun CartaoEditor(modifier: Modifier = Modifier, espaco: Int = 0, conteudo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    androidx.compose.material3.Card(
-        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
+    CartaoPadrao(modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(if (espaco > 0) 16.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(espaco.dp),

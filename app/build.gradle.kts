@@ -14,8 +14,8 @@ android {
         applicationId = "com.wenes.suplementos"
         minSdk = 26
         targetSdk = 37
-        versionCode = 18
-        versionName = "0.3.12"
+        versionCode = 19
+        versionName = "0.3.13"
     }
 
     // A chave fica fora do repositório, em keystore.properties.

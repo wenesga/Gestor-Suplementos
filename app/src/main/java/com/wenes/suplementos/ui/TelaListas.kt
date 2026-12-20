@@ -1,5 +1,7 @@
 package com.wenes.suplementos.ui
 
+import com.wenes.tema.relevoBotao
+import com.wenes.tema.CartaoPadrao
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,12 +55,7 @@ fun TelaAgenda(vm: AppViewModel, abrir: (Long) -> Unit) {
             if (agenda.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Vazio("Sem horários", "Toque em Novo para criar o primeiro.") }
             items(agenda, key = { it.horario.id }) { hc ->
                 val h = hc.horario
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
-                    elevation = CardDefaults.cardElevation(3.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                    modifier = Modifier.clickable { abrir(h.id) },
-                ) {
+                CartaoPadrao(aoTocar = { abrir(h.id) }) {
                     Column(Modifier.padding(18.dp).alpha(if (h.ativo) 1f else .5f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -111,12 +106,7 @@ fun TelaSuplementos(vm: AppViewModel, abrir: (Long) -> Unit) {
                 val dias = s.diasDeEstoque(dosHorarios)
                 // Acabando: menos de uma semana de estoque (ou, sem horário, 5 unidades ou menos).
                 val baixo = if (dias != null) dias <= 7 else (s.estoque ?: Int.MAX_VALUE) <= 5
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh),
-                    elevation = CardDefaults.cardElevation(3.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                    modifier = Modifier.clickable { abrir(s.id) },
-                ) {
+                CartaoPadrao(aoTocar = { abrir(s.id) }) {
                     Row(Modifier.alpha(if (s.ativo) 1f else .5f).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
                         Box(Modifier.width(8.dp).fillMaxHeight().background(s.cor.cor()))
                         Column(Modifier.padding(16.dp).weight(1f)) {
@@ -154,7 +144,7 @@ fun TelaSuplementos(vm: AppViewModel, abrir: (Long) -> Unit) {
 private fun BotaoNovo(onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         onClick = onClick,
-        modifier = Modifier.height(48.dp),
+        modifier = Modifier.height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
         icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
         text = { Text("Novo") },
