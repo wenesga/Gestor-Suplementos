@@ -169,7 +169,7 @@ fun EditorSuplemento(vm: AppViewModel, id: Long, voltar: () -> Unit) {
     Moldura(
         if (id == 0L) "Novo suplemento" else "Suplemento",
         voltar = { if (alterado) confirmarSaida = true else voltar() },
-        acoes = { BotaoSuave(modifier = Modifier.padding(end = 16.dp).height(40.dp), onClick = salvar, enabled = podeSalvar) { Text("Salvar") } },
+        acoes = { BotaoSuave(principal = true, modifier = Modifier.padding(end = 16.dp).height(40.dp), onClick = salvar, enabled = podeSalvar) { Text("Salvar") } },
     ) {
         CartaoEditor(Modifier, 12) {
             CampoTexto(
@@ -344,7 +344,7 @@ fun EditorHorario(vm: AppViewModel, id: Long, voltar: () -> Unit) {
     Moldura(
         if (id == 0L) "Novo horário" else "Horário",
         voltar = { if (alterado) confirmarSaida = true else voltar() },
-        acoes = { BotaoSuave(modifier = Modifier.padding(end = 16.dp).height(40.dp), onClick = salvar, enabled = valido) { Text("Salvar") } },
+        acoes = { BotaoSuave(principal = true, modifier = Modifier.padding(end = 16.dp).height(40.dp), onClick = salvar, enabled = valido) { Text("Salvar") } },
     ) {
         Box(
             Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)

@@ -258,12 +258,13 @@ fun Vazio(titulo: String, texto: String) {
     }
 }
 
-/** Botão secundário (tom suave): cantos de 8 dp e, no escuro, borda fina para não sumir no cartão. */
+/** Botão secundário (tom suave); com [principal], a cor cheia do botão principal (Exportar, Salvar). Secundário: cantos de 8 dp e, no escuro, borda fina para não sumir no cartão. */
 @Composable
 fun BotaoSuave(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    principal: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
@@ -275,9 +276,12 @@ fun BotaoSuave(
             onClick = onClick, enabled = enabled,
             modifier = modifier.relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), enabled),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-            border = if (temaEscuro()) BorderStroke(1.dp, cs.onPrimaryContainer.copy(alpha = .35f)) else null,
+            border = if (!principal && temaEscuro()) BorderStroke(1.dp, cs.onPrimaryContainer.copy(alpha = .35f)) else null,
             // Tom suave do destaque: é o que muda entre Clássico e Material You (o secondaryContainer não muda).
-            colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = cs.primaryContainer, contentColor = cs.onPrimaryContainer),
+            colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                containerColor = if (principal) cs.primary else cs.primaryContainer,
+                contentColor = if (principal) cs.onPrimary else cs.onPrimaryContainer,
+            ),
             content = content,
         )
     }
