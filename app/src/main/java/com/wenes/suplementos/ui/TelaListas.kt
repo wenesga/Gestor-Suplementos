@@ -144,6 +144,8 @@ fun TelaSuplementos(vm: AppViewModel, abrir: (Long) -> Unit) {
 private fun BotaoNovo(onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         onClick = onClick,
+        // O relevo já traz a sombra: sem a elevação do Material por baixo.
+        elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
         modifier = Modifier.height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
         icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
