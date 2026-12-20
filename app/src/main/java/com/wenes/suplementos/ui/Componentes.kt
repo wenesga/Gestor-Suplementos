@@ -276,6 +276,8 @@ fun BotaoSuave(
             modifier = modifier.relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), enabled),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             border = if (temaEscuro()) BorderStroke(1.dp, cs.onPrimaryContainer.copy(alpha = .35f)) else null,
+            // Tom suave do destaque: é o que muda entre Clássico e Material You (o secondaryContainer não muda).
+            colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = cs.primaryContainer, contentColor = cs.onPrimaryContainer),
             content = content,
         )
     }
