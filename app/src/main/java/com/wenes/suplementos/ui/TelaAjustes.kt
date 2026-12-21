@@ -51,7 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.rounded.AutoAwesome
+import com.wenes.tema.IconeAutomatica
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -188,8 +188,7 @@ fun TelaAjustes(voltar: () -> Unit) {
                                     .clickable { Aparencia.definirCor(c, cd) },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (cd == CorDestaque.AUTOMATICA) Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(20.dp),
-                                    tint = if (escuroAgora) Color.White else Color(0xFF1A1A1A))
+                                if (cd == CorDestaque.AUTOMATICA) IconeAutomatica(escuroAgora)
                             }
                         }
                     }
